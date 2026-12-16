@@ -1,7 +1,7 @@
-import type {Entry, Facts} from './catalog.js'
-import {outcome} from './catalog.js'
-import type {Demo} from './demo.js'
-import {mask, type Decision, type Input, type Step} from './model.js'
+import type {Check, Entry, Facts} from '../core/pipeline.js'
+import {createCounterparty, missingAccount} from './decisions.js'
+import type {Demo} from '../demo.js'
+import {mask, outcome, type Decision, type Input, type Step} from '../core/model.js'
 
 const meanings: Record<string, string> = {
   found: 'A unique record exists. Do not create a duplicate.',
@@ -41,7 +41,7 @@ export function observe(entry: Entry, input: Input, demo: Demo, steps: Step[], r
   const party = 'CNPJ ' + mask('cnpj', input.cnpj)
   const source = 'Demo HTTP'
   const sql = 'Demo SQL'
-  const checks: Record<string, [keyof Omit<Facts, 'writable'>, string, string, () => string]> = {
+  const checks: Record<Check, [keyof Omit<Facts, 'writable'>, string, string, () => string]> = {
     'account-lookup': ['account', sql, account, () => demo.account(input.accountRef)],
     'counterparty-lookup': ['party', sql, party, () => demo.counterparty(input.cnpj)],
     'ownership-check': ['link', sql, 'Link and activity', () => demo.link(input)],
@@ -69,5 +69,14 @@ export function observe(entry: Entry, input: Input, demo: Demo, steps: Step[], r
     if (value === 'stale') return outcome('needs_review', 'STALE_DATA', 'Destination data is stale.', 'Obtain a fresh observation.')
     if (value === 'ambiguous') return outcome('needs_review', 'AMBIGUOUS_MATCH', 'Several destination records match.', 'Investigate the duplicate records.')
   }
-  return entry.decide(facts)
+  const decision = entry.decide(Object.freeze(facts), Object.freeze({...input}))
+  if (decision.status !== 'proposed' && !decision.operations?.length) return decision
+  const plan = decision.operations ?? []
+  const eligible = plan.length === 1 && plan[0] === 'counterparty create'
+    ? createCounterparty(facts) : missingAccount(facts)
+  if (decision.status !== 'proposed' || !plan.length || plan.some(op => !entry.effects.includes(op)) ||
+      eligible.status !== 'proposed' || JSON.stringify(plan) !== JSON.stringify(eligible.operations)) {
+    return outcome('failed', 'INVALID_PROPOSAL', 'The requested changes failed eligibility checks.', 'Review the procedure.')
+  }
+  return decision
 }

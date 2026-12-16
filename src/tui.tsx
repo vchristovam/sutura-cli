@@ -1,7 +1,7 @@
 import {render, useApp, useInput} from 'ink'
 import {useEffect, useEffectEvent, useState} from 'react'
 import {
-  catalog, createCase, defaultActor, defaultInput, fixtures, mask, validate,
+  catalog, createCase, defaultActor, defaultInput, mask, validate,
   type Entry, type Input, type SupportCase,
 } from './support.js'
 import {Screen, type Line} from './ui/screen.js'
@@ -71,6 +71,7 @@ interface SetupProps {
 }
 
 function Setup({actor, entry, factory, start, home}: SetupProps) {
+  const fixtures = Object.keys(entry.fixtures)
   const [index, choose] = useState(0)
   const [focus, move] = useState(0)
   const [editing, edit] = useState(false)
@@ -97,7 +98,7 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
     }
   }), {isActive: !editing})
 
-  if (editing) return <Editor actor={actor} field={field} cancel={() => edit(false)}
+  if (editing) return <Editor actor={actor} field={entry.inputs[focus]} cancel={() => edit(false)}
     save={value => {update(validate(entry, {...input, [field]: value})); edit(false); warn('')}}/>
 
   const detail: Line[] = [
@@ -119,6 +120,7 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
       text: (i === focus ? '› ' : '  ') + (name + (required ? ' *' : '')).padEnd(17) + mask(name, input[name]),
       selected: i === focus,
     })),
+    {text: entry.inputs[focus]?.description ?? '', tone: 'accent'},
     {text: ''}, {text: '* Required   ·   Synthetic values only', tone: 'muted'},
   ]
   return <Screen {...{actor, lines, detail, error}} section="Setup" hints="←→ Scenario   ↑↓ Field   Enter Edit   R Run checks   Esc Back"/>

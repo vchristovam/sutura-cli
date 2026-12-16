@@ -1,26 +1,10 @@
-import type {Decision, EntryInfo, Field, Operation, Status} from './model.js'
-
-export interface Facts {
-  account?: string
-  party?: string
-  link?: string
-  source?: string
-  delivery?: string
-  eligibility?: string
-  writable: boolean
-}
-export interface Entry extends EntryInfo {
-  decide: (facts: Facts) => Decision
-}
-
-export function outcome(status: Status, reason: string, summary: string, nextAction: string | null = null): Decision {
-  return {status, reason, summary, nextAction}
-}
+import {outcome, type Decision, type Operation} from '../core/model.js'
+import type {Facts} from '../core/pipeline.js'
 
 const review = (code: string, message: string) =>
   outcome('needs_review', code, message, 'Escalate to the system owner before making changes.')
 
-function lookup(value: string | undefined, account: boolean): Decision {
+export function lookup(value: string | undefined, account: boolean): Decision {
   const found = value === 'found'
   const label = account ? 'Account' : 'Counterparty'
   return outcome('ok', label.toUpperCase() + (found ? '_FOUND' : '_ABSENT'),
@@ -64,45 +48,3 @@ function accountDecision(f: Facts, allowCreate: boolean): Decision {
 
 export const registerAccount = (facts: Facts) => accountDecision(facts, false)
 export const missingAccount = (facts: Facts) => accountDecision(facts, true)
-
-function fields(...required: Field[]): EntryInfo['inputs'] {
-  const inputs = required.map(name => ({name, required: true}))
-  if (required.length === 2) inputs.push({name: 'bookingContext', required: false})
-  return [...inputs, {name: 'ticketRef', required: false}]
-}
-const accountChecks = ['account-lookup', 'counterparty-lookup', 'ownership-check', 'eligibility-check', 'source-check', 'delivery-check']
-const bothInputs = fields('accountRef', 'cnpj')
-
-export const catalog: Entry[] = [
-  {
-    id: 'settlement missing-account', kind: 'workflow', domain: 'Settlement', title: 'Missing settlement account',
-    purpose: 'Find why a settlement account is missing from booking and verify any approved correction.',
-    inputs: bothInputs, checks: accountChecks, effects: ['counterparty create', 'account register'],
-    examples: ['support settlement missing-account --fixture both-missing --json', 'support settlement missing-account --fixture both-missing --apply'],
-    decide: missingAccount,
-  },
-  {
-    id: 'account lookup', kind: 'operation', domain: 'Account', title: 'Look up account',
-    purpose: 'Find a destination account independently of the reported counterparty.',
-    inputs: fields('accountRef'), checks: ['account-lookup'], effects: [],
-    examples: ['support account lookup --fixture wrong-owner --json'], decide: f => lookup(f.account, true),
-  },
-  {
-    id: 'account register', kind: 'operation', domain: 'Account', title: 'Register account',
-    purpose: 'Register a missing account for an existing verified counterparty.',
-    inputs: bothInputs, checks: accountChecks, effects: ['account register'],
-    examples: ['support account register --fixture account-missing --apply'], decide: registerAccount,
-  },
-  {
-    id: 'counterparty lookup', kind: 'operation', domain: 'Counterparty', title: 'Look up counterparty',
-    purpose: 'Resolve a destination counterparty by CNPJ.',
-    inputs: fields('cnpj'), checks: ['counterparty-lookup'], effects: [],
-    examples: ['support counterparty lookup --fixture ready --json'], decide: f => lookup(f.party, false),
-  },
-  {
-    id: 'counterparty create', kind: 'operation', domain: 'Counterparty', title: 'Create counterparty',
-    purpose: 'Create one absent counterparty using verified source details.',
-    inputs: fields('cnpj'), checks: ['counterparty-lookup', 'source-check', 'delivery-check'], effects: ['counterparty create'],
-    examples: ['support counterparty create --fixture both-missing --apply'], decide: createCounterparty,
-  },
-]

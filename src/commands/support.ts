@@ -2,7 +2,7 @@ import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
 import {Command, Flags, Parser} from '@oclif/core'
 import {
-  catalog, createCase, exitCodes, failure, fixtures, invalid, listCatalog,
+  catalog, createCase, exitCodes, failure, invalid, listCatalog,
   parseRequest, version, type Entry, type Result,
 } from '../support.js'
 
@@ -11,7 +11,7 @@ function options(entry?: Entry) {
   return {
     json,
     ...(entry && {
-      fixture: Flags.string({options: fixtures, exclusive: ['stdin'], description: 'Load a synthetic scenario.'}),
+      fixture: Flags.string({options: Object.keys(entry.fixtures), exclusive: ['stdin'], description: 'Load a synthetic scenario.'}),
       stdin: Flags.boolean({description: 'Read one JSON object containing fixture and optional input overrides.'}),
     }),
     ...(entry?.effects.length && {
@@ -41,7 +41,7 @@ export function help(entry?: Entry, entries = catalog): string {
     'Inputs: ' + entry.inputs.map(input => input.name + (input.required ? ' (required)' : '')).join(', '),
     'Checks: ' + entry.checks.join(', '),
     'Effects: ' + (entry.effects.join(', ') || 'Read only'),
-    'Demo fixtures: ' + fixtures.join(', '),
+    'Demo fixtures: ' + Object.keys(entry.fixtures).join(', '),
     'Results: ok = read complete, no_change = verified, proposed = preview only, applied = verified changes.',
     'needs_input = supply missing values, needs_review = investigate, pending = recheck later.',
     'invalid_input = check usage, denied = check access, failed = technical failure, cancelled = no writes.',

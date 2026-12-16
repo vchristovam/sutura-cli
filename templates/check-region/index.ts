@@ -1,0 +1,18 @@
+import {definePipeline, outcome} from '../../core/pipeline.js'
+
+export default definePipeline({
+  name: 'check-region',
+  title: 'Check region',
+  domain: 'Routing',
+  description: 'Determine whether a ticket belongs to the west support desk.',
+  arguments: [
+    {name: 'region', description: 'Region assigned to the ticket', choices: ['WEST', 'EAST']},
+  ],
+  fixtures: {
+    'local-only': {input: {region: 'WEST'}},
+    'another-desk': {input: {region: 'EAST'}},
+  },
+  run: ({input}) => input.region === 'WEST'
+    ? outcome('ok', 'WEST_REGION', 'The west desk handles this ticket.')
+    : outcome('needs_review', 'OTHER_REGION', 'Another desk handles this ticket.', 'Route to the east desk.'),
+})

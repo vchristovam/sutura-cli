@@ -1,15 +1,16 @@
 import {readFileSync} from 'node:fs'
 
-export const version: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+export const version: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 export const defaultActor = 'demo-operator'
 export const exitCodes = {
   ok: 0, no_change: 0, proposed: 0, applied: 0, failed: 1, invalid_input: 2,
   needs_input: 3, needs_review: 3, pending: 3, denied: 4, partial: 5, unknown: 6, cancelled: 7,
 }
 export type Status = keyof typeof exitCodes
-export type Field = 'accountRef' | 'cnpj' | 'bookingContext' | 'ticketRef'
+export type Field = string
 export type Input = Partial<Record<Field, string>>
-export type Operation = 'counterparty create' | 'account register'
+export const operations = ['counterparty create', 'account register'] as const
+export type Operation = typeof operations[number]
 export interface Action { id: string; operation: Operation; dependsOn: string[]; description: string }
 export interface Effect {
   operation: Operation
@@ -32,15 +33,25 @@ export interface Decision {
   operations?: Operation[]
   requiredInputs?: Field[]
 }
+export interface Argument {
+  name: string
+  description: string
+  required?: boolean
+  choices?: string[]
+  example?: string
+  validate?: (value: string) => boolean
+}
+
 export interface EntryInfo {
+  name: string
   id: string
   kind: 'workflow' | 'operation'
   domain: string
   title: string
   purpose: string
-  inputs: {name: Field; required: boolean}[]
+  inputs: (Argument & {required: boolean})[]
   checks: string[]
-  effects: string[]
+  effects: Operation[]
   examples: string[]
 }
 export interface Result {
@@ -62,6 +73,10 @@ export interface Result {
   }
 }
 
+export function outcome(status: Status, reason: string, summary: string, nextAction: string | null = null): Decision {
+  return {status, reason, summary, nextAction}
+}
+
 export function mask(field: Field, value?: string): string {
   if (!value) return '(unset)'
   if (field === 'bookingContext' && ['DESK-A', 'DESK-B'].includes(value)) return value
@@ -81,12 +96,17 @@ export function parseRequest(value: unknown): {fixture: string; input?: unknown}
 
 export function validate(entry: EntryInfo, input: unknown): Input {
   if (!record(input)) throw Error('Invalid input')
+  const values: Input = {}
   for (const [key, value] of Object.entries(input)) {
-    if (!entry.inputs.some(f => f.name === key) || typeof value !== 'string' ||
+    const field = entry.inputs.find(f => f.name === key)
+    if (!field || typeof value !== 'string' ||
         !/^[A-Za-z0-9-]{0,64}$/.test(value) ||
+        (value && field.choices && !field.choices.includes(value)) ||
+        (value && field.validate && !field.validate(value)) ||
         (key === 'bookingContext' && value && !['DESK-A', 'DESK-B'].includes(value))) {
       throw Error('Invalid field')
     }
+    values[key] = value
   }
-  return {...input}
+  return values
 }

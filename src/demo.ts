@@ -1,6 +1,7 @@
-import {defaultActor, type Input, type EntryInfo, type Operation, type Effect} from './model.js'
+import {defaultActor, type Input, type Operation, type Effect} from './core/model.js'
+import type {Entry} from './core/pipeline.js'
 
-const seed = {accountRef: 'AC-42', cnpj: '00DEMO00A00100', ticketRef: 'DEMO-17', bookingContext: 'DESK-A'}
+const seed: Input = {accountRef: 'AC-42', cnpj: '00DEMO00A00100', ticketRef: 'DEMO-17', bookingContext: 'DESK-A'}
 const available = {account: true, party: true}
 const missing = {account: false, party: true}
 const empty = {account: false, party: false}
@@ -42,10 +43,16 @@ function snapshot(id: string) {
   return snapshots[id]
 }
 
-export function defaultInput(entry: EntryInfo, fixture: string): Input {
-  const state = snapshot(fixture)
+export function scenarioFor(entry: Entry, fixture: string) {
+  if (!Object.hasOwn(entry.fixtures, fixture)) throw Error('Invalid fixture')
+  return entry.fixtures[fixture].scenario ?? 'ready'
+}
+
+export function defaultInput(entry: Entry, fixture: string): Input {
+  const state = snapshot(scenarioFor(entry, fixture))
+  const defaults = entry.fixtures[fixture].input
   return Object.fromEntries(entry.inputs.map(({name}) =>
-    [name, name === 'bookingContext' && state.needsDesk ? '' : seed[name]]))
+    [name, defaults?.[name] ?? (name === 'bookingContext' && state.needsDesk ? '' : seed[name] ?? '')]))
 }
 
 export class Demo {

@@ -99,7 +99,7 @@ export function Investigation({entry, session, home, setActor}: Props) {
     if (!active && char === 'n') home()
   }), {isActive: !editing})
 
-  if (editing) return <Editor actor={actor} field={editing} cancel={() => edit(undefined)}
+  if (editing) return <Editor actor={actor} field={entry.inputs.find(field => field.name === editing)!} cancel={() => edit(undefined)}
     reason={required ? result?.nextAction || result?.summary : undefined}
     save={value => show(session.diagnose({[editing]: value}))}/>
 

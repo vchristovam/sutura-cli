@@ -26,6 +26,25 @@ Examples:
   support settlement missing-account --fixture both-missing --apply
 ```
 
+### Missing settlement account previews
+
+| Fixture | Status | Reason | Exit | Ordered changes |
+| --- | --- | --- | --- | --- |
+| ready | no_change | ACCOUNT_AVAILABLE | 0 | None |
+| wrong-owner | needs_review | OWNER_CONFLICT | 3 | None |
+| inactive | needs_review | ACCOUNT_INACTIVE | 3 | None |
+| not-selectable | needs_review | ACCOUNT_INELIGIBLE | 3 | None |
+| pending-delivery | pending | DELIVERY_PENDING | 3 | None |
+| account-missing | proposed | ACCOUNT_ABSENT | 0 | account register |
+| both-missing | proposed | BOTH_RECORDS_ABSENT | 0 | counterparty create then account register |
+| missing-context | needs_input | CONTEXT_REQUIRED | 3 | None |
+| ambiguous | needs_review | AMBIGUOUS_MATCH | 3 | None |
+| read-error | failed | LOOKUP_TIMEOUT | 1 | None |
+| access-denied | denied | PERMISSION_DENIED | 4 | None |
+| arrived-during-review | proposed | ACCOUNT_ABSENT | 0 | account register |
+| second-write-timeout | proposed | BOTH_RECORDS_ABSENT | 0 | counterparty create then account register |
+| first-write-timeout | proposed | ACCOUNT_ABSENT | 0 | account register |
+
 ## account lookup
 
 ```text
@@ -113,22 +132,3 @@ partial = some changes verified, unknown = uncertain outcome. Reconcile referenc
 Examples:
   support counterparty create --fixture both-missing --apply
 ```
-
-## Settlement previews
-
-| Fixture | Status | Reason | Exit | Ordered changes |
-| --- | --- | --- | --- | --- |
-| ready | no_change | ACCOUNT_AVAILABLE | 0 | None |
-| wrong-owner | needs_review | OWNER_CONFLICT | 3 | None |
-| inactive | needs_review | ACCOUNT_INACTIVE | 3 | None |
-| not-selectable | needs_review | ACCOUNT_INELIGIBLE | 3 | None |
-| pending-delivery | pending | DELIVERY_PENDING | 3 | None |
-| account-missing | proposed | ACCOUNT_ABSENT | 0 | account register |
-| both-missing | proposed | BOTH_RECORDS_ABSENT | 0 | counterparty create then account register |
-| missing-context | needs_input | CONTEXT_REQUIRED | 3 | None |
-| ambiguous | needs_review | AMBIGUOUS_MATCH | 3 | None |
-| read-error | failed | LOOKUP_TIMEOUT | 1 | None |
-| access-denied | denied | PERMISSION_DENIED | 4 | None |
-| arrived-during-review | proposed | ACCOUNT_ABSENT | 0 | account register |
-| second-write-timeout | proposed | BOTH_RECORDS_ABSENT | 0 | counterparty create then account register |
-| first-write-timeout | proposed | ACCOUNT_ABSENT | 0 | account register |
