@@ -4,7 +4,13 @@ import {catalog, createCase, defaultInput, Demo, fixtures, listCatalog, register
   createCounterparty, SupportCase, type Entry, type Operation} from '../src/support.js'
 import {help} from '../src/commands/support.js'
 
-const [workflow, lookup, register, partyLookup, create] = catalog
+const [workflow, lookup, register, partyLookup, create] = [
+  'settlement missing-account', 'account lookup', 'account register', 'counterparty lookup', 'counterparty create',
+].map(id => {
+  const matches = catalog.filter(entry => entry.id === id)
+  assert.equal(matches.length, 1, id)
+  return matches[0]
+})
 const clock = () => new Date('2026-12-16T12:00:00Z')
 const fixed = (fixture: string, demo = new Demo(fixture, undefined, clock)) =>
   new SupportCase(workflow, demo, defaultInput(workflow, fixture))
@@ -177,5 +183,5 @@ test('test-only composition registers through catalog, command help and executio
   assert.ok(help(extra, entries).includes(extra.id))
   assert.equal(createCase(extra, 'both-missing').diagnose().reason, 'COUNTERPARTY_ABSENT')
   assert.equal(createCase(extra, 'account-missing').diagnose().reason, 'ACCOUNT_ABSENT')
-  assert.equal(catalog.length, 5)
+  assert.ok(!catalog.some(entry => entry.id === extra.id))
 })

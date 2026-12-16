@@ -14,7 +14,9 @@ const down = '\x1b[B'
 
 afterEach(cleanup)
 
-async function open(fixture: string, entries = catalog, index = 0, configure?: (session: SupportCase) => void) {
+const workflow = catalog.find(entry => entry.id === 'settlement missing-account')!
+
+async function open(fixture: string, entries = catalog, id = workflow.id, configure?: (session: SupportCase) => void) {
   const sessions: SupportCase[] = []
   const ui = render(<App entries={entries} factory={(...args) => {
     const session = createCase(...args)
@@ -47,7 +49,10 @@ async function open(fixture: string, entries = catalog, index = 0, configure?: (
   }
   await see('Workflows')
   for (const label of ['Operations', 'DEMO', 'Simulated data', version]) assert.ok(frame().includes(label))
-  await press(...Array(index).fill(down), enter)
+  const selected = '› ' + entries.find(entry => entry.id === id)?.title
+  for (let i = 0; i < entries.length && !frame().includes(selected); i++) await press(down)
+  assert.ok(frame().includes(selected), frame())
+  await press(enter)
   await see('Run checks')
   await press(...Array(fixtures.indexOf(fixture)).fill(right))
   await see('‹ ' + fixture + ' ›')
@@ -59,7 +64,7 @@ async function open(fixture: string, entries = catalog, index = 0, configure?: (
 for (const fixture of fixtures) {
   test('TUI preview matches shared diagnosis without writes · ' + fixture, async () => {
     const {ui, frame, see, sessions} = await open(fixture)
-    const expected = createCase(catalog[0], fixture).diagnose()
+    const expected = createCase(workflow, fixture).diagnose()
     await see(expected.status + ' · ' + expected.reason)
     assert.ok(ui.frames.some(value => value.includes('running') && value.includes('pending')))
     for (const line of expected.data.review ?? []) {
@@ -89,6 +94,7 @@ test('one approval verifies both operations before a clean new case', async () =
   await press('n')
   await see('Workflows')
   assert.doesNotMatch(frame(), /DEMO-OP|Confirm all|DEMO-17/)
+  for (let i = 0; i < catalog.length && !frame().includes(workflow.id); i++) await press(down)
   await press(enter, 'r')
   await see('ACCOUNT_AVAILABLE')
   assert.equal(sessions.length, 2)
@@ -180,8 +186,8 @@ for (const [fixture, status, count] of [
 }
 
 test('a registered procedure is discovered automatically and fits a resized terminal', async () => {
-  const procedure = {...catalog[0], title: 'Investigate availability', id: 'test availability'}
-  const {ui, see, frame} = await open('ready', [procedure, ...catalog])
+  const procedure = {...workflow, title: 'Investigate availability', id: 'test availability'}
+  const {ui, see, frame} = await open('ready', [...catalog, procedure], procedure.id)
   await see('ACCOUNT_AVAILABLE')
   await see(procedure.title)
   Object.defineProperties(ui.stdout, {columns: {value: 42}, rows: {value: 14}})
@@ -191,21 +197,21 @@ test('a registered procedure is discovered automatically and fits a resized term
   assert.ok(frame().split('\n').length <= 14, frame())
 })
 
-for (const [index, fixture, expected] of [
-  [1, 'wrong-owner', 'ok · ACCOUNT_FOUND'],
-  [2, 'both-missing', 'needs_review · COUNTERPARTY_REQUIRED'],
-  [3, 'ready', 'ok · COUNTERPARTY_FOUND'],
-  [4, 'both-missing', 'proposed · COUNTERPARTY_ABSENT'],
+for (const [id, fixture, expected] of [
+  ['account lookup', 'wrong-owner', 'ok · ACCOUNT_FOUND'],
+  ['account register', 'both-missing', 'needs_review · COUNTERPARTY_REQUIRED'],
+  ['counterparty lookup', 'ready', 'ok · COUNTERPARTY_FOUND'],
+  ['counterparty create', 'both-missing', 'proposed · COUNTERPARTY_ABSENT'],
 ] as const) {
-  test('operation navigation · ' + catalog[index].id, async () => {
-    const {see, sessions} = await open(fixture, catalog, index)
+  test('operation navigation · ' + id, async () => {
+    const {see, sessions} = await open(fixture, catalog, id)
     await see(expected)
     assert.deepEqual(sessions[0].demo.attempts, [])
   })
 }
 
 test('a faulty adapter cannot leak its exception into terminal output', async () => {
-  const {ui, see} = await open('ready', catalog, 0, session => {
+  const {ui, see} = await open('ready', catalog, workflow.id, session => {
     session.demo.account = () => {throw Error('SECRET-MARKER')}
   })
   await see('TECHNICAL_FAILURE')

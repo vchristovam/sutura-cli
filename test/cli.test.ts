@@ -28,6 +28,9 @@ function json(command: string, code: number, input = ''): Result {
   assert.ok(result.runId)
   assert.ok(result.summary)
   assert.ok(Object.hasOwn(result, 'nextAction'))
+  assert.ok(Array.isArray(result.data.steps))
+  assert.ok(Array.isArray(result.data.requiredInputs))
+  assert.ok(Array.isArray(result.data.proposedActions))
   assert.deepEqual(result.data.effects, [])
   return result
 }
