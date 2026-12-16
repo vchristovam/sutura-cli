@@ -8,9 +8,10 @@
   "bin": { "support": "dist/cli.js" },
   "files": ["dist", "docs"],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', {recursive: true, force: true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --import tsx --test test/*.test.ts test/*.test.tsx",
+    "test": "npm run build && npm run test:unit",
+    "test:unit": "node --import tsx --test \"{test,src/pipelines}/**/*.test.{ts,tsx}\"",
     "docs": "npm run build && node scripts/docs.mjs",
     "check": "npm run typecheck && npm test && node scripts/docs.mjs --check",
     "prepack": "npm run build",
