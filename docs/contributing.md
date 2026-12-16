@@ -1,0 +1,10 @@
+# Add a reviewed procedure
+
+1. Anonymize a ticket. Record the symptom, synthetic lookup keys, observable success condition, owners and cases where support must stop. Do not commit captured service responses.
+2. Write a table of synthetic observations, expected status, reason, ordered actions and forbidden writes. Add snapshots in `src/demo.ts`. A fixture changes facts or adapter behavior only.
+3. Use the named reads in `src/observe.ts`. Request only checks the procedure needs. Keep branching in pure functions in `src/catalog.ts`. Reuse `registerAccount` and `createCounterparty` for their preconditions. The settlement workflow uses the same account decision with explicit permission to propose the prerequisite.
+4. Register one typed entry in `catalog` with stable space-separated id, kind, domain, title, purpose, input fields, ordered checks, effects, examples and a decision function. The CLI, UI and reference consume that list. See the test-only composition in `test/case.test.ts`. For a new operation, add a named adapter routine with service-side authorization, an operation reference and destination verification. Never expose arbitrary requests.
+5. Test positive paths and failures with a fixed clock. Include ambiguous, stale, denied, drift, cancellation, repeated approval, partial and unknown outcomes. Inspect call order, forbidden effects and redaction. Exercise keyboard input and the CLI in subprocesses.
+6. Run `npm run docs`, `npm run check`, `npm pack --dry-run` and the [packaged checks](verification.md). Review the generated diff. Submit source, tests, documentation and lockfile together for owner review. Bump the version for an approved release and distribute only through the designated internal registry.
+
+Before enabling live integrations, obtain the identity team's sign-in, renewal and attribution model, API owners' lookup, write, idempotency and reconciliation rules, database owners' parameterized read queries and least-privilege connection policy, support and security approval for audit retention and ticket fields, and the release team's platform and registry decisions. No live driver, policy or endpoint is included here.

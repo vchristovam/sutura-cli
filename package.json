@@ -1,0 +1,32 @@
+{
+  "name": "sutura-cli",
+  "version": "0.1.0",
+  "description": "Local support procedures for synthetic settlement tickets",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=24" },
+  "bin": { "support": "dist/cli.js" },
+  "files": ["dist", "docs"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --import tsx --test test/*.test.ts test/*.test.tsx",
+    "docs": "npm run build && node scripts/docs.mjs",
+    "check": "npm run typecheck && npm test && node scripts/docs.mjs --check",
+    "prepack": "npm run build",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@inkjs/ui": "^2.0.0",
+    "@oclif/core": "^5.1.18",
+    "ink": "^6.6.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "ink-testing-library": "^4.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  }
+}
