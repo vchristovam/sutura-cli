@@ -12,7 +12,7 @@ for (const [id, fixture, expected] of [
   ['counterparty lookup', 'ready', 'ok · COUNTERPARTY_FOUND'],
   ['counterparty create', 'both-missing', 'proposed · COUNTERPARTY_ABSENT'],
 ] as const) {
-  test('operation navigation · ' + id, async () => {
+  await test('operation navigation · ' + id, async () => {
     const {see, sessions} = await open(fixture, catalog, id)
     await see(expected)
     assert.deepEqual(sessions[0].demo.attempts, [])

@@ -11,9 +11,24 @@ export * from './demo.js'
 
 export function listCatalog(entries = catalog) {
   const result = envelope('catalog', outcome('ok', 'CATALOG_LISTED', 'Available demo procedures.'))
-  result.data.entries = entries.map(({id, name, kind, domain, title, purpose, inputs, checks, effects, examples}) => ({
-    id, name, kind, domain, title, purpose, checks, effects, examples,
-    inputs: inputs.map(({name, description, required, choices}) => ({name, description, required, choices})),
-  }))
+  result.data.entries = entries.map(
+    ({id, name, kind, domain, title, purpose, inputs, checks, effects, examples}) => ({
+      id,
+      name,
+      kind,
+      domain,
+      title,
+      purpose,
+      checks,
+      effects,
+      examples,
+      inputs: inputs.map(({name, description, required, choices}) => ({
+        name,
+        description,
+        required,
+        choices,
+      })),
+    }),
+  )
   return result
 }

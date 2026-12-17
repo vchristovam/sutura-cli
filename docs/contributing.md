@@ -4,7 +4,7 @@ A pipeline is a trusted TypeScript folder under `src/pipelines/`. One default ex
 
 ## Add a working example
 
-From the repository root after `npm ci`, copy [the template](../templates/check-region/index.ts) into a new folder. Use a fresh name if the destination exists.
+From the repository root after `npm ci`, copy [the template](https://github.com/vchristovam/sutura-cli/blob/main/templates/check-region/index.ts) into a new folder. Use a fresh name if the destination exists.
 
 ```sh
 cp -R templates/check-region src/pipelines/check-region
@@ -22,17 +22,17 @@ On Windows use `Copy-Item -Recurse templates/check-region src/pipelines/check-re
 
 Choose a synthetic ticket, the correct outcome and the conditions where support should stop. Rename the folder and the exported `name` together, for example `check-region` to `route-ticket`. Update the title, descriptions, examples, fixtures and tests in the same folder.
 
-| Part | What to supply |
-| --- | --- |
-| `index.ts` | Default export from `definePipeline` in `../../core/pipeline.js`. Use a unique lowercase name with hyphens. An optional `id` preserves a previous topic and its JSON identifier. Commands cannot shadow one another or the reserved catalog, help and version names. |
-| `domain`, `title`, `description` | Terminal group, selection label and operator-facing purpose. Write the symptom in terms the support team uses. |
-| `arguments` | One object per positional argument in order. Give each a camelCase `name` and a `description` explaining its meaning. Required arguments come first. Set `required: false` for optional fields. Use `choices` for an enumeration or a pure `validate(value)` predicate for a narrower rule. The demo accepts strings of up to 64 ASCII letters, digits or hyphens. |
-| `fixtures` | Map public scenario names to `{input, scenario}`. The optional `scenario` selects simulated adapter state and defaults to ready. The optional `input` supplies only declared fields. See [the settlement presets](../src/operations/index.ts). |
-| `defaultFixture` | Snapshot used for inline arguments. Defaults to the first fixture. The TUI initially shows the first fixture and lets the operator change it. |
-| `checks`, `effects` | Ordered named reads and the permitted operations. Both default to empty. Keep a read-only investigation free of effects. |
-| `run({input, facts})` | Return a decision from validated inputs and recorded observations. Use `outcome` for a status, stable reason, masked summary and optional next action. Never echo a raw identifier or perform I/O in a decision. |
-| `examples` | Complete shell invocations with synthetic values. These appear in help, the setup screen and Markdown. |
-| `*.test.ts` or `*.test.tsx` | Tests live beside the definition. The test runner finds them and the production build excludes them. |
+| Part                             | What to supply                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index.ts`                       | Default export from `definePipeline` in `../../core/pipeline.js`. Use a unique lowercase name with hyphens. An optional `id` preserves a previous topic and its JSON identifier. Commands cannot shadow one another or the reserved catalog, help and version names.                                                                                               |
+| `domain`, `title`, `description` | Terminal group, selection label and operator-facing purpose. Write the symptom in terms the support team uses.                                                                                                                                                                                                                                                     |
+| `arguments`                      | One object per positional argument in order. Give each a camelCase `name` and a `description` explaining its meaning. Required arguments come first. Set `required: false` for optional fields. Use `choices` for an enumeration or a pure `validate(value)` predicate for a narrower rule. The demo accepts strings of up to 64 ASCII letters, digits or hyphens. |
+| `fixtures`                       | Map public scenario names to `{input, scenario}`. The optional `scenario` selects simulated adapter state and defaults to ready. The optional `input` supplies only declared fields. See [the settlement presets](https://github.com/vchristovam/sutura-cli/blob/main/src/operations/index.ts).                                                                    |
+| `defaultFixture`                 | Snapshot used for inline arguments. Defaults to the first fixture. The TUI initially shows the first fixture and lets the operator change it.                                                                                                                                                                                                                      |
+| `checks`, `effects`              | Ordered named reads and the permitted operations. Both default to empty. Keep a read-only investigation free of effects.                                                                                                                                                                                                                                           |
+| `run({input, facts})`            | Return a decision from validated inputs and recorded observations. Use `outcome` for a status, stable reason, masked summary and optional next action. Never echo a raw identifier or perform I/O in a decision.                                                                                                                                                   |
+| `examples`                       | Complete shell invocations with synthetic values. These appear in help, the setup screen and Markdown.                                                                                                                                                                                                                                                             |
+| `*.test.ts` or `*.test.tsx`      | Tests live beside the definition. The test runner finds them and the production build excludes them.                                                                                                                                                                                                                                                               |
 
 ### Reuse an operation
 
@@ -47,11 +47,11 @@ effects: ['account register'],
 run: ({facts}) => registerAccount(facts),
 ```
 
-The [missing-account procedure](../src/pipelines/missing-account/index.ts) can propose both registrations. The shared engine verifies eligibility, requires explicit review, rechecks facts and permissions, executes in order and reconciles uncertain effects. A new pipeline can combine existing checks and operations. A genuinely new integration or mutation requires its own reviewed adapter, authorization and verification logic. Keep imports pointed at shared operations or the core so that removing a sibling cannot break another pipeline.
+The [missing-account procedure](https://github.com/vchristovam/sutura-cli/blob/main/src/pipelines/missing-account/index.ts) can propose both registrations. The shared engine verifies eligibility, requires explicit review, rechecks facts and permissions, executes in order and reconciles uncertain effects. A new pipeline can combine existing checks and operations. A genuinely new integration or mutation requires its own reviewed adapter, authorization and verification logic. Keep imports pointed at shared operations or the core so that removing a sibling cannot break another pipeline.
 
 ### Test and release
 
-Exercise every branch with fictional data. Cover denied or stale reads, invalid arguments, missing prerequisites, cancellation and any uncertain results. Assert which effects occur and which must never occur. Use `npm run docs` to rebuild and regenerate help and Markdown, then `npm run check` to catch stale documentation. Review the diff and inspect `npm pack --dry-run`. Follow the [packaged checks](verification.md) and submit the changes for review before distributing a new version.
+Exercise every branch with fictional data. Cover denied or stale reads, invalid arguments, missing prerequisites, cancellation and any uncertain results. Assert which effects occur and which must never occur. Run `npm run docs` to regenerate the command reference. Add a [changeset](releases.md) describing the operator-visible behavior, then run `npm run check` and `npm run test:package`. Follow the [packaged checks](verification.md) and submit the changes for review.
 
 ## Remove or retire a pipeline
 

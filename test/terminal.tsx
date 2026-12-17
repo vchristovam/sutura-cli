@@ -10,14 +10,24 @@ const enter = '\r'
 const right = '\x1b[C'
 const down = '\x1b[B'
 
-export async function open(fixture: string, entries = catalog, id: string, configure?: (session: SupportCase) => void) {
+export async function open(
+  fixture: string,
+  entries = catalog,
+  id: string,
+  configure?: (session: SupportCase) => void,
+) {
   const sessions: SupportCase[] = []
-  const ui = render(<App entries={entries} factory={(...args) => {
-    const session = createCase(...args)
-    configure?.(session)
-    sessions.push(session)
-    return session
-  }}/>)
+  const ui = render(
+    <App
+      entries={entries}
+      factory={(...args) => {
+        const session = createCase(...args)
+        configure?.(session)
+        sessions.push(session)
+        return session
+      }}
+    />,
+  )
   const write = ui.stdout.write
   ui.stdout.write = text => {
     write(text)
@@ -36,7 +46,11 @@ export async function open(fixture: string, entries = catalog, id: string, confi
     const previous = environment.IS_REACT_ACT_ENVIRONMENT
     environment.IS_REACT_ACT_ENVIRONMENT = true
     try {
-      for (const key of keys) await act(async () => {ui.stdin.write(key)})
+      for (const key of keys)
+        await act(async () => {
+          ui.stdin.write(key)
+          await setImmediate()
+        })
     } finally {
       environment.IS_REACT_ACT_ENVIRONMENT = previous
     }
@@ -49,7 +63,7 @@ export async function open(fixture: string, entries = catalog, id: string, confi
   await press(enter)
   await see('Run checks')
   const fixtures = Object.keys(entries.find(entry => entry.id === id)!.fixtures)
-  await press(...Array(fixtures.indexOf(fixture)).fill(right))
+  await press(...Array<string>(fixtures.indexOf(fixture)).fill(right))
   await see('‹ ' + fixture + ' ›')
   assert.equal(sessions.length, 0)
   await press('r')

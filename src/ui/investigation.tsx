@@ -1,5 +1,6 @@
-import {useInput, useApp} from 'ink'
-import {useEffect, useEffectEvent, useState} from 'react'
+import {useApp} from 'ink'
+import {useEffect, useState} from 'react'
+import {useKeypress} from './use-keypress.js'
 import {mask, type Entry, type Field, type Result, type SupportCase} from '../support.js'
 import {Editor} from './editor.js'
 import {Screen, type Line} from './screen.js'
@@ -56,65 +57,89 @@ export function Investigation({entry, session, home, setActor}: Props) {
   const hints: string[] = []
   const lines: Line[] = [{text: entry.title, tone: 'title'}]
 
-  useInput(useEffectEvent((keyText, key) => {
-    if (key.ctrl || (key.meta && !key.escape) || key.eventType === 'repeat') return
-    const char = keyText.toLowerCase()
-    if (key.upArrow || key.downArrow) {
-      const count = picking ? entry.inputs.length : steps.length
-      if (count) move((focus + (key.downArrow ? 1 : -1) + count) % count)
-      return
-    }
-    if (picking) {
-      if (key.return) edit(entry.inputs[focus].name)
-      if (key.escape) {pick(false); move(0)}
-      return
-    }
-    if (key.escape) {
-      if (active || !result) show(session.cancel())
-      else home()
-      return
-    }
-    if (!result || applying) return
-    if (char === ' ') expand(!expanded)
-    if (char === 'q') exit()
-    if (required && key.return) edit(required)
-    if (pending && char === 'f') finish(true)
-    if (auth && (char === 'a' || char === 'b')) {
-      session.reauthenticate(char === 'a' ? actor : 'demo-backup')
-      setActor(session.actor)
-      expire(false)
-      show(session.diagnose())
-    }
-    if (review) {
-      if (char === 'e') {pick(true); move(0)}
-      if (char === 'x') {session.demo.expired = true; expire(true)}
-      if (char === 'y') apply(true)
-    }
-    if (char === 'r' && (pending || !active)) {
-      finish(false)
-      display(undefined)
-      move(0)
-      expand(false)
-    }
-    if (!active && char === 'n') home()
-  }), {isActive: !editing})
+  useKeypress(
+    (keyText, key) => {
+      if (key.ctrl || (key.meta && !key.escape) || key.eventType === 'repeat') return
+      const char = keyText.toLowerCase()
+      if (key.upArrow || key.downArrow) {
+        const count = picking ? entry.inputs.length : steps.length
+        if (count) move((focus + (key.downArrow ? 1 : -1) + count) % count)
+        return
+      }
+      if (picking) {
+        if (key.return) edit(entry.inputs[focus].name)
+        if (key.escape) {
+          pick(false)
+          move(0)
+        }
+        return
+      }
+      if (key.escape) {
+        if (active || !result) show(session.cancel())
+        else home()
+        return
+      }
+      if (!result || applying) return
+      if (char === ' ') expand(!expanded)
+      if (char === 'q') exit()
+      if (required && key.return) edit(required)
+      if (pending && char === 'f') finish(true)
+      if (auth && (char === 'a' || char === 'b')) {
+        session.reauthenticate(char === 'a' ? actor : 'demo-backup')
+        setActor(session.actor)
+        expire(false)
+        show(session.diagnose())
+      }
+      if (review) {
+        if (char === 'e') {
+          pick(true)
+          move(0)
+        }
+        if (char === 'x') {
+          session.demo.expired = true
+          expire(true)
+        }
+        if (char === 'y') apply(true)
+      }
+      if (char === 'r' && (pending || !active)) {
+        finish(false)
+        display(undefined)
+        move(0)
+        expand(false)
+      }
+      if (!active && char === 'n') home()
+    },
+    {isActive: !editing},
+  )
 
-  if (editing) return <Editor actor={actor} field={entry.inputs.find(field => field.name === editing)!} cancel={() => edit(undefined)}
-    reason={required ? result?.nextAction || result?.summary : undefined}
-    save={value => show(session.diagnose({[editing]: value}))}/>
+  if (editing)
+    return (
+      <Editor
+        actor={actor}
+        field={entry.inputs.find(field => field.name === editing)!}
+        cancel={() => edit(undefined)}
+        reason={required ? result?.nextAction || result?.summary : undefined}
+        save={value => show(session.diagnose({[editing]: value}))}
+      />
+    )
 
   if (picking) {
     lines.push({text: 'Edit inputs and run checks again'})
-    entry.inputs.forEach(({name}, i) => lines.push({
-      text: (focus === i ? '› ' : '  ') + name + '  ' + mask(name, session.input[name]), selected: focus === i,
-    }))
-    return <Screen {...{actor, lines}} hints="↑↓ Field   Enter Edit   Esc Back"/>
+    entry.inputs.forEach(({name}, i) =>
+      lines.push({
+        text: (focus === i ? '› ' : '  ') + name + '  ' + mask(name, session.input[name]),
+        selected: focus === i,
+      }),
+    )
+    return <Screen {...{actor, lines}} hints="↑↓ Field   Enter Edit   Esc Back" />
   }
 
   if (!result || applying) {
-    const tasks = result ? ['Recheck facts and access', ...result.data.proposedActions.map(action => action.description)] : entry.checks
+    const tasks = result
+      ? ['Recheck facts and access', ...result.data.proposedActions.map(action => action.description)]
+      : entry.checks
     tasks.forEach((task, i) => lines.push({text: (i ? 'pending' : 'running') + ' · ' + task}))
-    return <Screen {...{actor, lines}} hints="Esc Cancel"/>
+    return <Screen {...{actor, lines}} hints="Esc Cancel" />
   }
 
   const success = ['applied', 'no_change', 'ok'].includes(result.status)
@@ -126,12 +151,24 @@ export function Investigation({entry, session, home, setActor}: Props) {
     const mark = label === 'completed' ? '✓' : label === 'skipped' ? '·' : label === 'failed' ? '×' : '?'
     const name = step.id.replace(/^verify-(a\d+)-/, '$1 / ').replaceAll('-', ' ')
     evidence.push({
-      text: (selected ? '› ' : '  ') + mark + ' ' + label.padEnd(10) + '  ' + name.padEnd(25) + '  ' + step.outcome.replaceAll('_', ' '),
-      selected, tone: label === 'failed' ? 'warning' : label === 'skipped' ? 'muted' : undefined,
+      text:
+        (selected ? '› ' : '  ') +
+        mark +
+        ' ' +
+        label.padEnd(10) +
+        '  ' +
+        name.padEnd(25) +
+        '  ' +
+        step.outcome.replaceAll('_', ' '),
+      selected,
+      tone: label === 'failed' ? 'warning' : label === 'skipped' ? 'muted' : undefined,
     })
     if (selected && expanded) {
-      evidence.push({text: '    ╭ ' + step.source + ' · ' + step.observedAt, tone: 'accent'},
-        {text: '    │ ' + step.evidence}, {text: '    ╰ ' + step.reason})
+      evidence.push(
+        {text: '    ╭ ' + step.source + ' · ' + step.observedAt, tone: 'accent'},
+        {text: '    │ ' + step.evidence},
+        {text: '    ╰ ' + step.reason},
+      )
     }
   })
   if (steps.length) hints.push('↑↓ Step', 'Space Details')
@@ -142,8 +179,10 @@ export function Investigation({entry, session, home, setActor}: Props) {
     hints.push('Y Confirm all', 'E Edit', 'X Expire access')
   } else {
     for (const effect of result.data.effects) {
-      lines.push({text: effect.operation + ' · ' + effect.outcome + ' · ' + effect.reference,
-        tone: effect.outcome === 'confirmed' ? 'success' : 'warning'})
+      lines.push({
+        text: effect.operation + ' · ' + effect.outcome + ' · ' + effect.reference,
+        tone: effect.outcome === 'confirmed' ? 'success' : 'warning',
+      })
     }
     if (!active) lines.push({text: 'Ticket summary · Select text to copy', tone: 'title'})
     lines.push({text: result.summary})
@@ -155,5 +194,11 @@ export function Investigation({entry, session, home, setActor}: Props) {
   }
   if (active) hints.push('Esc Cancel')
   if (steps.length) lines.push({text: ''}, {text: 'Evidence  ' + steps.length, tone: 'muted'}, ...evidence)
-  return <Screen {...{actor, lines}} section={review ? 'Review' : active ? 'Investigation' : 'Result'} hints={hints.join('   ')}/>
+  return (
+    <Screen
+      {...{actor, lines}}
+      section={review ? 'Review' : active ? 'Investigation' : 'Result'}
+      hints={hints.join('   ')}
+    />
+  )
 }

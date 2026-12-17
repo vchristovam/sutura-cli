@@ -4,22 +4,34 @@ import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync} from 
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {catalog, createCase, definePipeline, listCatalog, outcome, validateRegistry} from '../src/support.js'
+import {runNpm} from './npm.js'
+import {
+  catalog,
+  createCase,
+  definePipeline,
+  listCatalog,
+  outcome,
+  validateRegistry,
+  type Result,
+} from '../src/support.js'
 
 const probe = definePipeline({
-  name: 'probe', description: 'Probe a region', domain: 'Tests', title: 'Probe',
+  name: 'probe',
+  description: 'Probe a region',
+  domain: 'Tests',
+  title: 'Probe',
   arguments: [{name: 'region', description: 'Target region', choices: ['WEST', 'EAST']}],
   fixtures: {'local-only': {input: {region: 'WEST'}}},
   run: ({input}) => outcome('ok', input.region === 'WEST' ? 'WEST_REGION' : 'EAST_REGION', 'Region checked.'),
 })
 
-test('collision with a reserved command, slug or alias rejects the whole catalog', () => {
+await test('collision with a reserved command, slug or alias rejects the whole catalog', () => {
   for (const name of ['catalog', 'account', 'probe']) {
     assert.throws(() => validateRegistry([...catalog, probe, {...probe, name, id: name}]))
   }
 })
 
-test('invalid field values fail before execution and local fixtures stay private', () => {
+await test('invalid field values fail before execution and local fixtures stay private', () => {
   assert.throws(() => createCase(probe, 'local-only', {region: 'OUTSIDE'}))
   assert.throws(() => createCase(probe, 'ready'))
   assert.throws(() => createCase(probe, 'local-only', {approval: 'YES'}))
@@ -28,7 +40,7 @@ test('invalid field values fail before execution and local fixtures stay private
   assert.doesNotMatch(JSON.stringify(listCatalog([probe])), /"input":|"scenario":/)
 })
 
-test('undeclared proposals cannot reach the approval or write path', () => {
+await test('undeclared proposals cannot reach the approval or write path', () => {
   const eligible = catalog.find(entry => entry.id === 'counterparty create')!
   assert.equal(createCase(eligible, 'both-missing').diagnose().status, 'proposed')
   const c = createCase({...eligible, effects: []}, 'both-missing')
@@ -39,7 +51,7 @@ test('undeclared proposals cannot reach the approval or write path', () => {
   assert.deepEqual(c.demo.attempts, [])
 })
 
-test('folder lifecycle discovers a new procedure and removes its compiled and documented traces', t => {
+await test('folder lifecycle discovers a new procedure and removes its compiled and documented traces', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'sutura-registry-'))
   t.after(() => rmSync(cwd, {recursive: true, force: true}))
   const root = join(import.meta.dirname, '..')
@@ -55,15 +67,27 @@ test('folder lifecycle discovers a new procedure and removes its compiled and do
   cpSync(join(root, 'templates/check-region'), dest, {recursive: true})
   for (const present of [true, false]) {
     if (!present) rmSync(dest, {recursive: true})
-    execFileSync('npm', ['run', 'docs'], {cwd, env})
-    const source = run(['--import', 'tsx', '--input-type=module', '-e',
-      "import {catalog} from './src/support.ts'; console.log(JSON.stringify(catalog.map(entry => entry.id)))"])
-    const built = JSON.parse(run(['dist/cli.js', 'catalog', '--json'])).data.entries
-    assert.deepEqual(JSON.parse(source), built.map((entry: {id: string}) => entry.id))
-    assert.equal(JSON.parse(source).includes('check-region'), present)
+    runNpm(cwd, 'run', 'docs')
+    const source = run([
+      '--import',
+      'tsx',
+      '--input-type=module',
+      '-e',
+      "import {catalog} from './src/support.ts'; console.log(JSON.stringify(catalog.map(entry => entry.id)))",
+    ])
+    const built = JSON.parse(run(['dist/cli.js', 'catalog', '--json'])) as Result
+    const ids = JSON.parse(source) as string[]
+    assert.deepEqual(
+      ids,
+      built.data.entries?.map(entry => entry.id),
+    )
+    assert.equal(ids.includes('check-region'), present)
     assert.equal(run(['dist/cli.js', '--help']).includes('check-region'), present)
     assert.equal(readFileSync(join(cwd, 'docs/commands.md'), 'utf8').includes('check-region'), present)
-    const frame = run(['--input-type=module', '-e', `
+    const frame = run([
+      '--input-type=module',
+      '-e',
+      `
       import {render} from 'ink-testing-library'
       import {createElement, act} from 'react'
       import {App} from './dist/tui.js'
@@ -72,15 +96,22 @@ test('folder lifecycle discovers a new procedure and removes its compiled and do
       await act(async () => {ui = render(createElement(App))})
       console.log(ui.lastFrame())
       await act(async () => ui.unmount())
-    `])
+    `,
+    ])
     assert.equal(frame.includes('Check region'), present, frame)
     if (present) {
-      const inline = JSON.parse(run(['dist/cli.js', 'check-region', 'WEST', '--json']))
+      const inline = JSON.parse(run(['dist/cli.js', 'check-region', 'WEST', '--json'])) as Result
       assert.equal(inline.reason, 'WEST_REGION')
-      const east = spawnSync(process.execPath, ['dist/cli.js', 'check-region', 'EAST', '--json'], {cwd, env, encoding: 'utf8'})
+      const east = spawnSync(process.execPath, ['dist/cli.js', 'check-region', 'EAST', '--json'], {
+        cwd,
+        env,
+        encoding: 'utf8',
+      })
       assert.equal(east.status, 3)
-      assert.equal(JSON.parse(east.stdout).reason, 'OTHER_REGION')
-      const result = JSON.parse(run(['dist/cli.js', 'check-region', '--fixture', 'local-only', '--json']))
+      assert.equal((JSON.parse(east.stdout) as Result).reason, 'OTHER_REGION')
+      const result = JSON.parse(
+        run(['dist/cli.js', 'check-region', '--fixture', 'local-only', '--json']),
+      ) as Result
       assert.equal(result.reason, 'WEST_REGION')
       assert.deepEqual(result.data.effects, [])
     }

@@ -3,7 +3,7 @@ import test from 'node:test'
 import {createCase} from '../../core/execution.js'
 import pipeline from './index.js'
 
-test('a ticket outside the west region goes to another desk without changes', () => {
+await test('a ticket outside the west region goes to another desk without changes', () => {
   const session = createCase(pipeline, 'another-desk')
   const result = session.diagnose()
   assert.equal(result.status, 'needs_review')

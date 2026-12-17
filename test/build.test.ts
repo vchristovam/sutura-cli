@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
-import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync} from 'node:fs'
+import {runNpm} from './npm.js'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
 
-test('colocated tests run without shipping and deleted pipelines disappear on rebuild', t => {
+await test('colocated tests run without shipping and deleted pipelines disappear on rebuild', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'sutura-build-'))
   t.after(() => rmSync(cwd, {recursive: true, force: true}))
   const root = join(import.meta.dirname, '..')
@@ -14,19 +23,20 @@ test('colocated tests run without shipping and deleted pipelines disappear on re
   }
   symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'junction')
 
-  const env = {...process.env}
-  delete env.NODE_TEST_CONTEXT
-  const run = (script: string) => execFileSync('npm', ['run', script], {cwd, env, encoding: 'utf8'})
+  const run = (script: string) => runNpm(cwd, 'run', script)
   const probe = join(cwd, 'src/pipelines/probe')
   mkdirSync(probe, {recursive: true})
   writeFileSync(join(probe, 'index.ts'), 'export const value = 42')
   for (const ext of ['ts', 'tsx']) {
-    writeFileSync(join(probe, `probe-${ext}.test.${ext}`), `
+    writeFileSync(
+      join(probe, `probe-${ext}.test.${ext}`),
+      `
       import test from 'node:test'
       import assert from 'node:assert/strict'
       import {value} from './index.js'
-      test('nested ${ext} probe', () => assert.equal(value, 42))
-    `)
+      await test('nested ${ext} probe', () => assert.equal(value, 42))
+    `,
+    )
   }
 
   run('build')

@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {catalog, createCase, defaultInput, Demo, fixtures, listCatalog, registerAccount,
-  createCounterparty, SupportCase, type Entry} from '../../support.js'
+import {
+  catalog,
+  createCase,
+  defaultInput,
+  Demo,
+  fixtures,
+  listCatalog,
+  registerAccount,
+  createCounterparty,
+  SupportCase,
+  type Entry,
+} from '../../support.js'
 import {help} from '../../commands/support.js'
 
 import workflow from './index.js'
@@ -10,7 +20,7 @@ const clock = () => new Date('2026-12-16T12:00:00Z')
 const fixed = (fixture: string, demo = new Demo(fixture, undefined, clock)) =>
   new SupportCase(workflow, demo, defaultInput(workflow, fixture))
 
-test('all previews are deterministic, read-only and hide future adapter behavior', () => {
+await test('all previews are deterministic, read-only and hide future adapter behavior', () => {
   function preview(fixture: string) {
     const session = fixed(fixture)
     const before = {...session.demo.state}
@@ -27,7 +37,7 @@ test('all previews are deterministic, read-only and hide future adapter behavior
   assert.deepEqual(preview('account-missing'), preview('arrived-during-review'))
 })
 
-test('one confirmation verifies each prerequisite before use and can never be replayed', () => {
+await test('one confirmation verifies each prerequisite before use and can never be replayed', () => {
   const c = fixed('both-missing')
   const review = c.diagnose()
   assert.equal(c.confirm(review).status, 'applied')
@@ -36,13 +46,22 @@ test('one confirmation verifies each prerequisite before use and can never be re
   const second = calls.indexOf('account register')
   assert.ok(first > 0 && second > first)
   assert.ok(calls.slice(first + 1, second).includes('counterparty-lookup'))
-  assert.deepEqual(calls.slice(second + 1), ['identity', 'account-lookup', 'counterparty-lookup', 'ownership-check', 'eligibility-check'])
+  assert.deepEqual(calls.slice(second + 1), [
+    'identity',
+    'account-lookup',
+    'counterparty-lookup',
+    'ownership-check',
+    'eligibility-check',
+  ])
   assert.equal(c.confirm(review).reason, 'ACCOUNT_AVAILABLE')
-  assert.deepEqual(c.demo.attempts.map(e => e.outcome), ['confirmed', 'confirmed'])
+  assert.deepEqual(
+    c.demo.attempts.map(e => e.outcome),
+    ['confirmed', 'confirmed'],
+  )
   assert.equal(fixed('both-missing').diagnose().reason, 'BOTH_RECORDS_ABSENT')
 })
 
-test('cancellation, altered plans, different cases and changed targets invalidate approval', () => {
+await test('cancellation, altered plans, different cases and changed targets invalidate approval', () => {
   const c = fixed('both-missing')
   const old = c.diagnose()
   assert.equal(c.cancel().status, 'cancelled')
@@ -56,7 +75,7 @@ test('cancellation, altered plans, different cases and changed targets invalidat
   assert.deepEqual(c.demo.attempts, [])
 })
 
-test('revalidation handles arrival, changed proposal, access loss, operator replacement and stale data', () => {
+await test('revalidation handles arrival, changed proposal, access loss, operator replacement and stale data', () => {
   const arrived = fixed('arrived-during-review')
   assert.equal(arrived.confirm(arrived.diagnose()).status, 'no_change')
   assert.equal(arrived.demo.attempts.length, 0)
@@ -79,19 +98,25 @@ test('revalidation handles arrival, changed proposal, access loss, operator repl
   assert.deepEqual(c.demo.attempts, [])
 })
 
-test('no local permission, wrong source and missing fields block creation', () => {
+await test('no local permission, wrong source and missing fields block creation', () => {
   const c = fixed('both-missing')
   c.demo.localAllowed = false
   assert.equal(c.diagnose().status, 'needs_review')
   assert.deepEqual(c.diagnose({accountRef: '', cnpj: ''}).data.requiredInputs, ['accountRef', 'cnpj'])
-  assert.equal(createCase(workflow, 'missing-context', {bookingContext: 'DESK-B'}).diagnose().reason, 'ACCOUNT_INELIGIBLE')
+  assert.equal(
+    createCase(workflow, 'missing-context', {bookingContext: 'DESK-B'}).diagnose().reason,
+    'ACCOUNT_INELIGIBLE',
+  )
   assert.equal(createCase(workflow, 'ready', {cnpj: 'OTHER'}).diagnose().reason, 'OWNER_CONFLICT')
   assert.throws(() => createCase(workflow, 'ready', {approval: true}))
   assert.throws(() => createCase(workflow, '__proto__'))
 })
 
-test('known rejection stops without retry or rollback', () => {
-  for (const [operation, status] of [['counterparty create', 'failed'], ['account register', 'partial']] as const) {
+await test('known rejection stops without retry or rollback', () => {
+  for (const [operation, status] of [
+    ['counterparty create', 'failed'],
+    ['account register', 'partial'],
+  ] as const) {
     const c = fixed('both-missing')
     c.demo.reject = operation
     const result = c.confirm(c.diagnose())
@@ -102,7 +127,7 @@ test('known rejection stops without retry or rollback', () => {
   }
 })
 
-test('destination verification catches an accepted write that failed its objective', () => {
+await test('destination verification catches an accepted write that failed its objective', () => {
   class Omitted extends Demo {
     protected override register() {}
   }
@@ -114,8 +139,11 @@ test('destination verification catches an accepted write that failed its objecti
   assert.equal(c.demo.attempts.length, 1)
 })
 
-test('uncertain requests remain blocked during same-case reconciliation', () => {
-  for (const [fixture, status, count] of [['first-write-timeout', 'unknown', 1], ['second-write-timeout', 'partial', 2]] as const) {
+await test('uncertain requests remain blocked during same-case reconciliation', () => {
+  for (const [fixture, status, count] of [
+    ['first-write-timeout', 'unknown', 1],
+    ['second-write-timeout', 'partial', 2],
+  ] as const) {
     const c = fixed(fixture)
     const result = c.confirm(c.diagnose())
     assert.equal(result.status, status)
@@ -129,26 +157,34 @@ test('uncertain requests remain blocked during same-case reconciliation', () => 
   }
 })
 
-test('sanitized adapter failures remain safe in ticket output, audit and review', () => {
+await test('sanitized adapter failures remain safe in ticket output, audit and review', () => {
   const marker = 'SECRET-MARKER'
   class Broken extends Demo {
-    protected override register() { throw Error(marker) }
+    protected override register() {
+      throw Error(marker)
+    }
   }
   const c = fixed('both-missing', new Broken('both-missing'))
   const result = c.confirm(c.diagnose({ticketRef: marker}))
   assert.equal(result.status, 'unknown')
   assert.doesNotMatch(JSON.stringify([result, c.audit]), /SECRET-MARKER|AC-42|00DEMO00A00100/)
   const read = fixed('ready')
-  read.demo.account = () => {throw Error(marker)}
+  read.demo.account = () => {
+    throw Error(marker)
+  }
   assert.equal(read.diagnose().status, 'failed')
   assert.doesNotMatch(JSON.stringify(read.audit), /SECRET-MARKER/)
 })
 
-test('test-only composition registers through catalog, command help and execution', () => {
-  const extra: Entry = {...workflow, id: 'test availability', title: 'Investigate availability',
+await test('test-only composition registers through catalog, command help and execution', () => {
+  const extra: Entry = {
+    ...workflow,
+    id: 'test availability',
+    title: 'Investigate availability',
     decide(facts) {
       return facts.party === 'absent' ? createCounterparty(facts) : registerAccount(facts)
-    }}
+    },
+  }
   const entries = [...catalog, extra]
   assert.ok(listCatalog(entries).data.entries?.some(e => e.id === extra.id))
   assert.ok(help(undefined, entries).includes(extra.id))

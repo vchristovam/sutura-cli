@@ -1,0 +1,10 @@
+package-lock.json
+docs/commands.md
+CHANGELOG.md
+support-cli-prd.md
+.omo/
+.omx/
+dist/
+coverage/
+demo-install/
+graphify-out/

@@ -11,8 +11,15 @@ export interface Facts {
   writable: boolean
 }
 
-export const checks = ['account-lookup', 'counterparty-lookup', 'ownership-check', 'eligibility-check', 'source-check', 'delivery-check'] as const
-export type Check = typeof checks[number]
+export const checks = [
+  'account-lookup',
+  'counterparty-lookup',
+  'ownership-check',
+  'eligibility-check',
+  'source-check',
+  'delivery-check',
+] as const
+export type Check = (typeof checks)[number]
 export type Fixtures = Record<string, {scenario?: string; input?: Input}>
 
 export interface Entry extends EntryInfo {
@@ -42,12 +49,18 @@ export function definePipeline(pipeline: Pipeline): Entry {
   const defaultFixture = pipeline.defaultFixture ?? Object.keys(fixtures)[0]
   const id = pipeline.id ?? pipeline.name
   return {
-    name: pipeline.name, id, kind: 'workflow', domain: pipeline.domain,
-    title: pipeline.title, purpose: pipeline.description,
+    name: pipeline.name,
+    id,
+    kind: 'workflow',
+    domain: pipeline.domain,
+    title: pipeline.title,
+    purpose: pipeline.description,
     inputs: pipeline.arguments.map(field => ({...field, required: field.required ?? true})),
-    checks: pipeline.checks ?? [], effects: pipeline.effects ?? [],
+    checks: pipeline.checks ?? [],
+    effects: pipeline.effects ?? [],
     examples: pipeline.examples ?? ['sutura ' + pipeline.name + ' --fixture ' + defaultFixture + ' --json'],
-    fixtures, defaultFixture,
+    fixtures,
+    defaultFixture,
     decide: (facts, input) => pipeline.run({facts, input}),
   }
 }

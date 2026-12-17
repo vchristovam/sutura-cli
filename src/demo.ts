@@ -1,7 +1,12 @@
 import {defaultActor, type Input, type Operation, type Effect} from './core/model.js'
 import type {Entry} from './core/pipeline.js'
 
-const seed: Input = {accountRef: 'AC-42', cnpj: '00DEMO00A00100', ticketRef: 'DEMO-17', bookingContext: 'DESK-A'}
+const seed: Input = {
+  accountRef: 'AC-42',
+  cnpj: '00DEMO00A00100',
+  ticketRef: 'DEMO-17',
+  bookingContext: 'DESK-A',
+}
 const available = {account: true, party: true}
 const missing = {account: false, party: true}
 const empty = {account: false, party: false}
@@ -51,8 +56,12 @@ export function scenarioFor(entry: Entry, fixture: string) {
 export function defaultInput(entry: Entry, fixture: string): Input {
   const state = snapshot(scenarioFor(entry, fixture))
   const defaults = entry.fixtures[fixture].input
-  return Object.fromEntries(entry.inputs.map(({name}) =>
-    [name, defaults?.[name] ?? (name === 'bookingContext' && state.needsDesk ? '' : seed[name] ?? '')]))
+  return Object.fromEntries(
+    entry.inputs.map(({name}) => [
+      name,
+      defaults?.[name] ?? (name === 'bookingContext' && state.needsDesk ? '' : (seed[name] ?? '')),
+    ]),
+  )
 }
 
 export class Demo {
@@ -64,7 +73,11 @@ export class Demo {
   stale = false
   localAllowed = true
   reject?: Operation
-  constructor(fixture: string, public actor = defaultActor, readonly clock = () => new Date()) {
+  constructor(
+    fixture: string,
+    public actor = defaultActor,
+    readonly clock = () => new Date(),
+  ) {
     this.state = {...snapshot(fixture)}
   }
 
@@ -100,7 +113,8 @@ export class Demo {
 
   source(input: Input) {
     this.calls.push('source-check')
-    if (input.cnpj !== seed.cnpj || (input.accountRef && input.accountRef !== seed.accountRef)) return 'unverified'
+    if (input.cnpj !== seed.cnpj || (input.accountRef && input.accountRef !== seed.accountRef))
+      return 'unverified'
     return this.localAllowed ? 'verified' : 'blocked'
   }
 
@@ -122,7 +136,9 @@ export class Demo {
   write(operation: Operation, input: Input, actor: string): Effect {
     this.calls.push(operation)
     const effect: Effect = {
-      operation, reference: 'DEMO-OP-' + String(this.attempts.length + 1).padStart(2, '0'), outcome: 'unknown',
+      operation,
+      reference: 'DEMO-OP-' + String(this.attempts.length + 1).padStart(2, '0'),
+      outcome: 'unknown',
     }
     const unresolved = this.attempts.some(e => e.outcome === 'unknown')
     this.attempts.push(effect)
@@ -145,12 +161,29 @@ export class Demo {
 
   private permitted(operation: Operation, input: Input, actor: string) {
     const s = this.state
-    if (this.expired || s.denied || !this.canWrite || this.actor !== actor || this.reject === operation ||
-        s.pending || s.timeout || this.stale || !this.localAllowed || s.ambiguous || input.cnpj !== seed.cnpj ||
-        s.account) return false
+    if (
+      this.expired ||
+      s.denied ||
+      !this.canWrite ||
+      this.actor !== actor ||
+      this.reject === operation ||
+      s.pending ||
+      s.timeout ||
+      this.stale ||
+      !this.localAllowed ||
+      s.ambiguous ||
+      input.cnpj !== seed.cnpj ||
+      s.account
+    )
+      return false
     if (operation === 'counterparty create') return !s.party
-    return operation === 'account register' && s.party && input.accountRef === seed.accountRef &&
-      !s.ineligible && (!s.needsDesk || input.bookingContext === 'DESK-A')
+    return (
+      operation === 'account register' &&
+      s.party &&
+      input.accountRef === seed.accountRef &&
+      !s.ineligible &&
+      (!s.needsDesk || input.bookingContext === 'DESK-A')
+    )
   }
 
   reconcile(effect: Effect) {

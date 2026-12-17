@@ -12,12 +12,17 @@ const down = '\x1b[B'
 
 afterEach(cleanup)
 
-function open(fixture: string, entries = catalog, id = workflow.id, configure?: (session: SupportCase) => void) {
+function open(
+  fixture: string,
+  entries = catalog,
+  id = workflow.id,
+  configure?: (session: SupportCase) => void,
+) {
   return openEntry(fixture, entries, id, configure)
 }
 
 for (const fixture of fixtures) {
-  test('TUI preview matches shared diagnosis without writes · ' + fixture, async () => {
+  await test('TUI preview matches shared diagnosis without writes · ' + fixture, async () => {
     const {ui, frame, see, sessions} = await open(fixture)
     const expected = createCase(workflow, fixture).diagnose()
     await see(expected.status + ' · ' + expected.reason)
@@ -31,7 +36,7 @@ for (const fixture of fixtures) {
   })
 }
 
-test('one approval verifies both operations before a clean new case', async () => {
+await test('one approval verifies both operations before a clean new case', async () => {
   const {see, press, sessions, frame, ui} = await open('both-missing')
   Object.defineProperties(ui.stdout, {columns: {value: 80}, rows: {value: 24}})
   ui.stdout.emit('resize')
@@ -42,7 +47,10 @@ test('one approval verifies both operations before a clean new case', async () =
   await see('applied')
   const {calls, state} = sessions[0].demo
   assert.equal(state.account && state.party, true)
-  assert.match(calls.join('|'), /counterparty create.*counterparty-lookup.*account register.*account-lookup.*eligibility-check/)
+  assert.match(
+    calls.join('|'),
+    /counterparty create.*counterparty-lookup.*account register.*account-lookup.*eligibility-check/,
+  )
   await see('DEMO-OP-02')
   await see('Ticket summary')
   assert.ok(frame().split('\n').length <= 24)
@@ -56,7 +64,7 @@ test('one approval verifies both operations before a clean new case', async () =
   assert.deepEqual(sessions[1].demo.attempts, [])
 })
 
-test('details use stored evidence and the missing desk resumes the same case', async () => {
+await test('details use stored evidence and the missing desk resumes the same case', async () => {
   const {see, press, frame, sessions, ui} = await open('missing-context')
   await see('waiting for input')
   const {calls} = sessions[0].demo
@@ -75,7 +83,7 @@ test('details use stored evidence and the missing desk resumes the same case', a
   assert.doesNotMatch(ui.frames.join(''), /SECRET-MARKER|00DEMO00A00100|AC-42/)
 })
 
-test('delivery recheck is explicit and finish leaves delivery pending', async () => {
+await test('delivery recheck is explicit and finish leaves delivery pending', async () => {
   const {see, press, sessions} = await open('pending-delivery')
   await see('F Finish pending')
   await press(' ', ' ', 'y')
@@ -91,7 +99,7 @@ test('delivery recheck is explicit and finish leaves delivery pending', async ()
   assert.deepEqual(sessions[0].demo.attempts, [])
 })
 
-test('cancel a review without a write', async () => {
+await test('cancel a review without a write', async () => {
   const {see, press, sessions} = await open('both-missing')
   await see('Y Confirm all')
   await press(esc)
@@ -99,7 +107,7 @@ test('cancel a review without a write', async () => {
   assert.deepEqual(sessions[0].demo.attempts, [])
 })
 
-test('replacing an input abandons the old review', async () => {
+await test('replacing an input abandons the old review', async () => {
   const {see, press, sessions} = await open('account-missing')
   await see('Y Confirm all')
   await press('e', enter, 'AC-91', enter)
@@ -108,7 +116,7 @@ test('replacing an input abandons the old review', async () => {
   assert.deepEqual(sessions[0].demo.attempts, [])
 })
 
-test('an expired session requires a fresh review for the replacement operator', async () => {
+await test('an expired session requires a fresh review for the replacement operator', async () => {
   const {see, press, sessions} = await open('account-missing')
   await see('Y Confirm all')
   await press('x', 'y')
@@ -128,7 +136,7 @@ for (const [fixture, status, count] of [
   ['second-write-timeout', 'partial', 2],
   ['arrived-during-review', 'no_change', 0],
 ] as const) {
-  test('review and recheck · ' + fixture, async () => {
+  await test('review and recheck · ' + fixture, async () => {
     const {press, see, sessions} = await open(fixture)
     await see('Y Confirm all')
     await press('y')
@@ -140,7 +148,7 @@ for (const [fixture, status, count] of [
   })
 }
 
-test('a registered procedure is discovered automatically and fits a resized terminal', async () => {
+await test('a registered procedure is discovered automatically and fits a resized terminal', async () => {
   const procedure = {...workflow, title: 'Investigate availability', id: 'test availability'}
   const {ui, see, frame} = await open('ready', [...catalog, procedure], procedure.id)
   await see('ACCOUNT_AVAILABLE')
@@ -148,13 +156,20 @@ test('a registered procedure is discovered automatically and fits a resized term
   Object.defineProperties(ui.stdout, {columns: {value: 42}, rows: {value: 14}})
   ui.stdout.emit('resize')
   await see('PgUp/PgDn')
-  assert.ok(frame().split('\n').every(line => line.length <= 42), frame())
+  assert.ok(
+    frame()
+      .split('\n')
+      .every(line => line.length <= 42),
+    frame(),
+  )
   assert.ok(frame().split('\n').length <= 14, frame())
 })
 
-test('a faulty adapter cannot leak its exception into terminal output', async () => {
+await test('a faulty adapter cannot leak its exception into terminal output', async () => {
   const {ui, see} = await open('ready', catalog, workflow.id, session => {
-    session.demo.account = () => {throw Error('SECRET-MARKER')}
+    session.demo.account = () => {
+      throw Error('SECRET-MARKER')
+    }
   })
   await see('TECHNICAL_FAILURE')
   assert.doesNotMatch(ui.frames.join(''), /SECRET-MARKER|00DEMO00A00100|AC-42/)

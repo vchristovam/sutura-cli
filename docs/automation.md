@@ -12,32 +12,32 @@ For example, `sutura missing-account AC-42 00DEMO00A00100 --json` and `support s
 
 ## One JSON object on stdout
 
-| Field | Meaning |
-| --- | --- |
-| schemaVersion | Integer 1. Removing or reinterpreting a field requires a new version. |
-| entry | Catalog ID, `catalog`, or null for an unknown command. |
-| environment, runId | Constant `demo` and an opaque string unique to the case. |
-| status, reason | Status below and a stable machine-readable reason code. |
-| summary, nextAction | Masked ticket text and a string or null for the next step. |
-| data.requiredInputs | Array of field names still needed. |
-| data.steps | Ordered observations with string id, outcome, source, ISO observedAt, masked evidence and reason. Expanding a step performs no reads. |
-| data.proposedActions | Ordered changes with string id, operation, description and dependsOn, an array of earlier action IDs. |
-| data.review | Optional array of review lines for a proposal. |
-| data.effects | Array of operation, reference and outcome (confirmed, rejected or unknown). Always empty in a JSON preview. |
-| data.entries | Catalog only. Array of id, name, kind, domain, title, purpose, ordered inputs (name, description, required and optional choices), checks, effects and examples. Use name for direct calls. The stable id remains the JSON entry, including when using the shorter name. |
+| Field                | Meaning                                                                                                                                                                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| schemaVersion        | Integer 1. Removing or reinterpreting a field requires a new version.                                                                                                                                                                                                   |
+| entry                | Catalog ID, `catalog`, or null for an unknown command.                                                                                                                                                                                                                  |
+| environment, runId   | Constant `demo` and an opaque string unique to the case.                                                                                                                                                                                                                |
+| status, reason       | Status below and a stable machine-readable reason code.                                                                                                                                                                                                                 |
+| summary, nextAction  | Masked ticket text and a string or null for the next step.                                                                                                                                                                                                              |
+| data.requiredInputs  | Array of field names still needed.                                                                                                                                                                                                                                      |
+| data.steps           | Ordered observations with string id, outcome, source, ISO observedAt, masked evidence and reason. Expanding a step performs no reads.                                                                                                                                   |
+| data.proposedActions | Ordered changes with string id, operation, description and dependsOn, an array of earlier action IDs.                                                                                                                                                                   |
+| data.review          | Optional array of review lines for a proposal.                                                                                                                                                                                                                          |
+| data.effects         | Array of operation, reference and outcome (confirmed, rejected or unknown). Always empty in a JSON preview.                                                                                                                                                             |
+| data.entries         | Catalog only. Array of id, name, kind, domain, title, purpose, ordered inputs (name, description, required and optional choices), checks, effects and examples. Use name for direct calls. The stable id remains the JSON entry, including when using the shorter name. |
 
 Treat the status and reason as the contract. Ignore run IDs and observation timestamps in parity checks. Do not parse human text or assume exit 0 means a change occurred.
 
-| Exit | Status | Interpretation |
-| --- | --- | --- |
-| 0 | ok, no_change, proposed, applied | Read complete, target already verified, review available, or approved changes verified. |
-| 1 | failed | Technical failure or known rejection without confirmed or uncertain effects. |
-| 2 | invalid_input | Check the command, flags and payload. |
-| 3 | needs_input, needs_review, pending | Supply missing information, escalate a conflict or wait and recheck. |
-| 4 | denied | Sign in again or request access. |
-| 5 | partial | At least one effect confirmed. The full objective remains unverified. |
-| 6 | unknown | No confirmed effect and an attempted operation has an uncertain outcome. |
-| 7 | cancelled | Operator declined before a write. |
+| Exit | Status                             | Interpretation                                                                          |
+| ---- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| 0    | ok, no_change, proposed, applied   | Read complete, target already verified, review available, or approved changes verified. |
+| 1    | failed                             | Technical failure or known rejection without confirmed or uncertain effects.            |
+| 2    | invalid_input                      | Check the command, flags and payload.                                                   |
+| 3    | needs_input, needs_review, pending | Supply missing information, escalate a conflict or wait and recheck.                    |
+| 4    | denied                             | Sign in again or request access.                                                        |
+| 5    | partial                            | At least one effect confirmed. The full objective remains unverified.                   |
+| 6    | unknown                            | No confirmed effect and an attempted operation has an uncertain outcome.                |
+| 7    | cancelled                          | Operator declined before a write.                                                       |
 
 ## Approval and recovery
 

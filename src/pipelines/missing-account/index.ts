@@ -12,7 +12,10 @@ export default definePipeline({
   arguments: settlementInputs,
   checks: [...checks],
   effects: ['counterparty create', 'account register'],
-  examples: ['sutura missing-account --fixture both-missing --json', 'sutura missing-account --fixture both-missing --apply'],
+  examples: [
+    'sutura missing-account --fixture both-missing --json',
+    'sutura missing-account --fixture both-missing --apply',
+  ],
   fixtures,
   defaultFixture: 'both-missing',
   run: ({facts}) => missingAccount(facts),

@@ -1,6 +1,6 @@
 import {Badge} from '@inkjs/ui'
 import {Box, Text, useInput, useStdout} from 'ink'
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {version} from '../support.js'
 
 export type Line = {
@@ -24,13 +24,20 @@ function wrap(line: Line, width: number) {
   return [...parts, {...line, text}]
 }
 
-type Props = {actor: string, lines: Line[], detail?: Line[], hints: string, error?: string, section?: string}
+type Props = {actor: string; lines: Line[]; detail?: Line[]; hints: string; error?: string; section?: string}
 
-function Row({line, width}: {line?: Line, width: number}) {
+function Row({line, width}: {line?: Line; width: number}) {
   if (!line) return <Text>{' '.repeat(width)}</Text>
   const {selected, tone, text} = line
-  return <Text bold={selected || tone === 'title'} color={selected ? '#98edff' : tone && colors[tone]}
-    backgroundColor={selected ? '#1b3a55' : undefined}>{text.padEnd(width)}</Text>
+  return (
+    <Text
+      bold={selected || tone === 'title'}
+      color={selected ? '#98edff' : tone && colors[tone]}
+      backgroundColor={selected ? '#1b3a55' : undefined}
+    >
+      {text.padEnd(width)}
+    </Text>
+  )
 }
 
 function keyRows(hints: string, width: number) {
@@ -44,15 +51,20 @@ function keyRows(hints: string, width: number) {
 
 export function Screen({actor, lines, detail, hints, error, section = 'Case'}: Props) {
   const {stdout} = useStdout()
-  const dimensions = () => ({columns: stdout.columns || 80, rows: stdout.rows || 50})
+  const dimensions = useCallback(() => ({columns: stdout.columns || 80, rows: stdout.rows || 50}), [stdout])
   const [{columns, rows}, resize] = useState(dimensions)
   const [scroll, setScroll] = useState<number>()
 
   useEffect(() => {
-    const handle = () => {resize(dimensions()); setScroll(undefined)}
+    const handle = () => {
+      resize(dimensions())
+      setScroll(undefined)
+    }
     stdout.on('resize', handle)
-    return () => {stdout.off('resize', handle)}
-  }, [stdout])
+    return () => {
+      stdout.off('resize', handle)
+    }
+  }, [stdout, dimensions])
 
   const width = Math.max(1, Math.min(columns, 124) - 4)
   const split = Boolean(detail && columns >= 80)
@@ -78,26 +90,63 @@ export function Screen({actor, lines, detail, hints, error, section = 'Case'}: P
     else setScroll(undefined)
   })
 
-  return <Box flexDirection="column" width={width + 4} paddingX={2}>
-    <Box justifyContent="space-between">
-      <Text><Text color={colors.title} bold>╱╱ sutura</Text><Text color={colors.muted}>  /  </Text><Text bold>{section}</Text></Text>
-      {!compact && <Text color={colors.muted}>{actor}  ·  Simulated data </Text>}
-      <Badge color={colors.warning}>DEMO</Badge>
+  return (
+    <Box flexDirection="column" width={width + 4} paddingX={2}>
+      <Box justifyContent="space-between">
+        <Text>
+          <Text color={colors.title} bold>
+            ╱╱ sutura
+          </Text>
+          <Text color={colors.muted}> / </Text>
+          <Text bold>{section}</Text>
+        </Text>
+        {!compact && <Text color={colors.muted}>{actor} · Simulated data </Text>}
+        <Badge color={colors.warning}>DEMO</Badge>
+      </Box>
+      {compact && <Text color={colors.muted}>{actor} · Simulated data</Text>}
+      <Text color={rule}>{'─'.repeat(width)}</Text>
+      <Box flexDirection="column" marginY={room ? 1 : 0}>
+        {Array.from({length: height}, (_, i) => (
+          <Box key={i}>
+            <Row line={body[start + i]} width={left} />
+            {split && (
+              <>
+                <Text color={rule}> │ </Text>
+                <Row line={side[start + i]} width={right} />
+              </>
+            )}
+          </Box>
+        ))}
+      </Box>
+      {limit > 0 && (
+        <Text color={colors.muted}>
+          PgUp/PgDn · {start + 1}–{start + height}/{total}
+        </Text>
+      )}
+      {warnings.map(({text}, i) => (
+        <Text key={i} color="red">
+          {text}
+        </Text>
+      ))}
+      <Text color={rule}>
+        {'─'.repeat(Math.max(0, width - version.length - 2))} <Text color={colors.muted}>v{version}</Text>
+      </Text>
+      {footer.map((row, i) => (
+        <Text key={i}>
+          {row.map((item, j) => {
+            const space = item.indexOf(' ')
+            return (
+              <Text key={item}>
+                {j ? '   ' : ''}
+                <Text color={colors.accent} bold>
+                  {item.slice(0, space)}
+                </Text>
+                {item.slice(space)}
+              </Text>
+            )
+          })}
+        </Text>
+      ))}
     </Box>
-    {compact && <Text color={colors.muted}>{actor} · Simulated data</Text>}
-    <Text color={rule}>{'─'.repeat(width)}</Text>
-    <Box flexDirection="column" marginY={room ? 1 : 0}>
-      {Array.from({length: height}, (_, i) => <Box key={i}>
-        <Row line={body[start + i]} width={left}/>
-        {split && <><Text color={rule}> │  </Text><Row line={side[start + i]} width={right}/></>}
-      </Box>)}
-    </Box>
-    {limit > 0 && <Text color={colors.muted}>PgUp/PgDn · {start + 1}–{start + height}/{total}</Text>}
-    {warnings.map(({text}, i) => <Text key={i} color="red">{text}</Text>)}
-    <Text color={rule}>{'─'.repeat(Math.max(0, width - version.length - 2))} <Text color={colors.muted}>v{version}</Text></Text>
-    {footer.map((row, i) => <Text key={i}>{row.map((item, j) => {
-      const space = item.indexOf(' ')
-      return <Text key={item}>{j ? '   ' : ''}<Text color={colors.accent} bold>{item.slice(0, space)}</Text>{item.slice(space)}</Text>
-    })}</Text>)}
-  </Box>
+  )
 }

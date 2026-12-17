@@ -7,43 +7,86 @@ const review = (code: string, message: string) =>
 export function lookup(value: string | undefined, account: boolean): Decision {
   const found = value === 'found'
   const label = account ? 'Account' : 'Counterparty'
-  return outcome('ok', label.toUpperCase() + (found ? '_FOUND' : '_ABSENT'),
-    label + (found ? ' found at the destination.' : ' absent at the destination.'))
+  return outcome(
+    'ok',
+    label.toUpperCase() + (found ? '_FOUND' : '_ABSENT'),
+    label + (found ? ' found at the destination.' : ' absent at the destination.'),
+  )
 }
 
 export function registration(f: Facts, operations: Operation[]): Decision {
-  if (f.source !== 'verified') return review('SOURCE_UNVERIFIED', 'Source details or local registration rights could not be verified.')
-  if (f.delivery === 'pending') return outcome('pending', 'DELIVERY_PENDING', 'Delivery is still pending.', 'Recheck delivery later or finish with this update.')
-  if (f.delivery !== 'no_pending_delivery') return review('DELIVERY_UNVERIFIED', 'Delivery could not be verified.')
-  if (!f.writable) return outcome('denied', 'PERMISSION_DENIED', 'Registration permission is missing.', 'Request registration access.')
+  if (f.source !== 'verified')
+    return review('SOURCE_UNVERIFIED', 'Source details or local registration rights could not be verified.')
+  if (f.delivery === 'pending')
+    return outcome(
+      'pending',
+      'DELIVERY_PENDING',
+      'Delivery is still pending.',
+      'Recheck delivery later or finish with this update.',
+    )
+  if (f.delivery !== 'no_pending_delivery')
+    return review('DELIVERY_UNVERIFIED', 'Delivery could not be verified.')
+  if (!f.writable)
+    return outcome(
+      'denied',
+      'PERMISSION_DENIED',
+      'Registration permission is missing.',
+      'Request registration access.',
+    )
   const both = operations.length === 2
-  const reason = both ? 'BOTH_RECORDS_ABSENT' : operations[0] === 'account register' ? 'ACCOUNT_ABSENT' : 'COUNTERPARTY_ABSENT'
-  return {...outcome('proposed', reason, (both ? 'Two registrations' : 'One registration') + ' proposed. No changes made.',
-    'Review the proposal in an interactive session.'), operations}
+  const reason = both
+    ? 'BOTH_RECORDS_ABSENT'
+    : operations[0] === 'account register'
+      ? 'ACCOUNT_ABSENT'
+      : 'COUNTERPARTY_ABSENT'
+  return {
+    ...outcome(
+      'proposed',
+      reason,
+      (both ? 'Two registrations' : 'One registration') + ' proposed. No changes made.',
+      'Review the proposal in an interactive session.',
+    ),
+    operations,
+  }
 }
 
 export function createCounterparty(f: Facts): Decision {
-  if (f.party === 'found') return outcome('no_change', 'COUNTERPARTY_PRESENT', 'Counterparty already registered.')
+  if (f.party === 'found')
+    return outcome('no_change', 'COUNTERPARTY_PRESENT', 'Counterparty already registered.')
   if (f.party !== 'absent') return review('UNVERIFIED_TARGET', 'Counterparty absence is unverified.')
   return registration(f, ['counterparty create'])
 }
 
 function accountDecision(f: Facts, allowCreate: boolean): Decision {
   if (f.account === 'found') {
-    if (f.link === 'conflict' || f.party !== 'found') return review('OWNER_CONFLICT', 'Account ownership conflicts with the reported counterparty.')
-    if (f.link === 'inactive') return review('ACCOUNT_INACTIVE', 'The account is inactive. No reactivation is authorized.')
+    if (f.link === 'conflict' || f.party !== 'found')
+      return review('OWNER_CONFLICT', 'Account ownership conflicts with the reported counterparty.')
+    if (f.link === 'inactive')
+      return review('ACCOUNT_INACTIVE', 'The account is inactive. No reactivation is authorized.')
     if (f.link !== 'verified') return review('UNVERIFIED_TARGET', 'Ownership is unverified.')
   } else if (f.account !== 'absent' || !['found', 'absent'].includes(f.party ?? '')) {
     return review('UNVERIFIED_TARGET', 'Destination state is unverified.')
   }
-  if (f.eligibility === 'waiting') return {
-    ...outcome('needs_input', 'CONTEXT_REQUIRED', 'A desk is required to check booking eligibility.', 'Supply DESK-A or DESK-B.'),
-    requiredInputs: ['bookingContext'],
-  }
-  if (f.eligibility !== 'eligible') return review('ACCOUNT_INELIGIBLE', 'The account is unavailable in this booking context.')
-  if (f.account === 'found') return outcome('no_change', 'ACCOUNT_AVAILABLE', 'Account is linked, active and available for booking.')
-  if (f.party === 'absent' && !allowCreate) return review('COUNTERPARTY_REQUIRED', 'Register and verify the counterparty first.')
-  return registration(f, f.party === 'absent' ? ['counterparty create', 'account register'] : ['account register'])
+  if (f.eligibility === 'waiting')
+    return {
+      ...outcome(
+        'needs_input',
+        'CONTEXT_REQUIRED',
+        'A desk is required to check booking eligibility.',
+        'Supply DESK-A or DESK-B.',
+      ),
+      requiredInputs: ['bookingContext'],
+    }
+  if (f.eligibility !== 'eligible')
+    return review('ACCOUNT_INELIGIBLE', 'The account is unavailable in this booking context.')
+  if (f.account === 'found')
+    return outcome('no_change', 'ACCOUNT_AVAILABLE', 'Account is linked, active and available for booking.')
+  if (f.party === 'absent' && !allowCreate)
+    return review('COUNTERPARTY_REQUIRED', 'Register and verify the counterparty first.')
+  return registration(
+    f,
+    f.party === 'absent' ? ['counterparty create', 'account register'] : ['account register'],
+  )
 }
 
 export const registerAccount = (facts: Facts) => accountDecision(facts, false)

@@ -6,7 +6,7 @@ Each **pipeline** handles one support scenario. It defines the information to co
 
 For example, a support team could write separate pipelines for a trade missing from the booking system, an allocation that does not match the executed quantity, or a settlement instruction rejected by a custodian. Each would start from a different symptom and collect different evidence.
 
-**Version 0.2 ships one example pipeline** for a missing settlement account. Its account and counterparty operations demonstrate how a pipeline combines checks and verifies an approved correction. The scenarios above illustrate possible future pipelines. All data and services are simulated in memory. Sutura has no live integrations and never posts a ticket.
+The included **missing settlement account** example shows how a pipeline combines account and counterparty checks and verifies an approved correction. The scenarios above illustrate possible future pipelines. All data and services are simulated in memory. Sutura has no live integrations and never posts a ticket.
 
 ## Run from source
 
@@ -14,13 +14,11 @@ Use Node.js 24 LTS and npm 11. Install once, then work offline.
 
 ```sh
 npm ci
-npm run build
-npm run typecheck
-npm test
+npm run check
 npm start
 ```
 
-Use `node dist/cli.js` in place of `sutura` when running from a checkout. After installation, both `sutura` and its compatibility alias `support` are available. Run `npm run check` for strict TypeScript checks, tests and a generated reference check.
+Use `node dist/cli.js` in place of `sutura` when running from a checkout. After installation, both `sutura` and its compatibility alias `support` are available. For a quick rebuild, run `npm run build`.
 
 ## Find and run a pipeline
 
@@ -51,17 +49,17 @@ Direct calls to this pipeline use the `both-missing` demo snapshot. After confir
 
 Choose a pipeline, supply the case details and review the findings. If a correction is available, press Y to confirm the listed changes together or Esc to cancel. Select the plain-text result to copy it into a ticket.
 
-| Screen | Controls |
-| --- | --- |
-| Catalog | Up and Down move focus. Enter opens the selection. |
-| Setup | Left and Right cycle scenarios. Up and Down choose a field. Enter replaces its value, Ctrl+U clears the draft and Esc goes back. R runs checks. |
-| Investigation | Space expands stored evidence. Enter supplies missing information. For pending delivery, R rechecks and F finishes with a pending summary. |
-| Review | E edits a field and recomputes. X simulates access expiry. On the next confirmation, use A to sign back in or B to change operator. Both require a new review. |
-| Result | R repeats diagnosis against the same destination. N clears the case. Q exits. Use PgUp and PgDn for longer screens. |
+| Screen        | Controls                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog       | Up and Down move focus. Enter opens the selection.                                                                                                             |
+| Setup         | Left and Right cycle scenarios. Up and Down choose a field. Enter replaces its value, Ctrl+U clears the draft and Esc goes back. R runs checks.                |
+| Investigation | Space expands stored evidence. Enter supplies missing information. For pending delivery, R rechecks and F finishes with a pending summary.                     |
+| Review        | E edits a field and recomputes. X simulates access expiry. On the next confirmation, use A to sign back in or B to change operator. Both require a new review. |
+| Result        | R repeats diagnosis against the same destination. N clears the case. Q exits. Use PgUp and PgDn for longer screens.                                            |
 
 ## Add or remove a pipeline
 
-Each pipeline lives in its own folder under [`src/pipelines/`](src/pipelines). Its definition supplies the command, argument descriptions, terminal catalog entry and generated documentation. To try the [example template](templates/check-region) from a checkout, run the following commands.
+Each pipeline lives in its own folder under [`src/pipelines/`](https://github.com/vchristovam/sutura-cli/tree/main/src/pipelines). Its definition supplies the command, argument descriptions, terminal catalog entry and generated documentation. To try the [example template](https://github.com/vchristovam/sutura-cli/tree/main/templates/check-region) from a checkout, run the following commands.
 
 ```sh
 cp -R templates/check-region src/pipelines/check-region
@@ -74,14 +72,19 @@ To remove the example, move `src/pipelines/check-region` outside `src` and rerun
 
 ## Install and upgrade
 
-Build a tarball with `npm pack`. To try it without changing the global installation, run the following from the checkout.
+To try a local package without changing the global installation, run the following from the checkout.
 
 ```sh
-npm install --prefix ./demo-install ./sutura-cli-0.2.0.tgz
+archive=$(npm pack --silent)
+npm install --prefix ./demo-install "./$archive"
 ./demo-install/node_modules/.bin/sutura --version
 ./demo-install/node_modules/.bin/sutura
 ```
 
-Use `sutura.cmd` on Windows. For an internal release, the release owner selects the npm scope and registry. Substitute the approved values in `npm install --global @scope/sutura-cli@0.2.0 --registry=https://registry.example.invalid`. To upgrade, replace the version with the next reviewed version and check `sutura --version`. The local tarball has the unscoped name `sutura-cli`.
+Use `sutura.cmd` on Windows. For an internal installation or upgrade, use the approved package scope, version and registry, then check `sutura --version`. The local tarball has the unscoped name `sutura-cli`.
 
-See the [automation contract](docs/automation.md), [authoring guide](docs/contributing.md) and [verification record](docs/verification.md).
+## Development
+
+Run `npm run check` for strict TypeScript, linting, formatting, a clean build, tests, generated docs and version consistency. Run `npm run test:package` to install and exercise the tarball in a temporary directory.
+
+See the [contributor guide](CONTRIBUTING.md), [automation contract](docs/automation.md), [verification record](docs/verification.md) and [changelog](CHANGELOG.md).

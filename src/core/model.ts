@@ -1,17 +1,33 @@
-import {readFileSync} from 'node:fs'
+import pkg from '../../package.json' with {type: 'json'}
 
-export const version: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
+export const version = pkg.version
 export const defaultActor = 'demo-operator'
 export const exitCodes = {
-  ok: 0, no_change: 0, proposed: 0, applied: 0, failed: 1, invalid_input: 2,
-  needs_input: 3, needs_review: 3, pending: 3, denied: 4, partial: 5, unknown: 6, cancelled: 7,
+  ok: 0,
+  no_change: 0,
+  proposed: 0,
+  applied: 0,
+  failed: 1,
+  invalid_input: 2,
+  needs_input: 3,
+  needs_review: 3,
+  pending: 3,
+  denied: 4,
+  partial: 5,
+  unknown: 6,
+  cancelled: 7,
 }
 export type Status = keyof typeof exitCodes
 export type Field = string
 export type Input = Partial<Record<Field, string>>
 export const operations = ['counterparty create', 'account register'] as const
-export type Operation = typeof operations[number]
-export interface Action { id: string; operation: Operation; dependsOn: string[]; description: string }
+export type Operation = (typeof operations)[number]
+export interface Action {
+  id: string
+  operation: Operation
+  dependsOn: string[]
+  description: string
+}
 export interface Effect {
   operation: Operation
   reference: string
@@ -73,7 +89,12 @@ export interface Result {
   }
 }
 
-export function outcome(status: Status, reason: string, summary: string, nextAction: string | null = null): Decision {
+export function outcome(
+  status: Status,
+  reason: string,
+  summary: string,
+  nextAction: string | null = null,
+): Decision {
   return {status, reason, summary, nextAction}
 }
 
@@ -89,8 +110,12 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 export function parseRequest(value: unknown): {fixture: string; input?: unknown} {
-  if (!record(value) || typeof value.fixture !== 'string' ||
-      Object.keys(value).some(k => k !== 'fixture' && k !== 'input')) throw Error('Invalid request')
+  if (
+    !record(value) ||
+    typeof value.fixture !== 'string' ||
+    Object.keys(value).some(k => k !== 'fixture' && k !== 'input')
+  )
+    throw Error('Invalid request')
   return {fixture: value.fixture, input: value.input}
 }
 
@@ -99,11 +124,14 @@ export function validate(entry: EntryInfo, input: unknown): Input {
   const values: Input = {}
   for (const [key, value] of Object.entries(input)) {
     const field = entry.inputs.find(f => f.name === key)
-    if (!field || typeof value !== 'string' ||
-        !/^[A-Za-z0-9-]{0,64}$/.test(value) ||
-        (value && field.choices && !field.choices.includes(value)) ||
-        (value && field.validate && !field.validate(value)) ||
-        (key === 'bookingContext' && value && !['DESK-A', 'DESK-B'].includes(value))) {
+    if (
+      !field ||
+      typeof value !== 'string' ||
+      !/^[A-Za-z0-9-]{0,64}$/.test(value) ||
+      (value && field.choices && !field.choices.includes(value)) ||
+      (value && field.validate && !field.validate(value)) ||
+      (key === 'bookingContext' && value && !['DESK-A', 'DESK-B'].includes(value))
+    ) {
       throw Error('Invalid field')
     }
     values[key] = value
