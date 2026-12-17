@@ -1,6 +1,6 @@
 {
   "name": "sutura-cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Modular support pipelines for institutional fixed-income trades",
   "type": "module",
   "license": "UNLICENSED",
