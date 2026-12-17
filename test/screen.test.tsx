@@ -4,19 +4,22 @@ import {afterEach, test} from 'node:test'
 import {cleanup, render} from 'ink-testing-library'
 import {act} from 'react'
 import {Screen} from '../src/ui/screen.js'
+import {Keyboard} from '../src/ui/use-keypress.js'
 
 afterEach(cleanup)
 
 await test('the viewport fills the terminal on resize and keeps each column independently scrollable', async () => {
   const rows = (prefix: string) => Array.from({length: 52}, (_, index) => ({text: prefix + '-' + index}))
   const ui = render(
-    <Screen
-      section="Catalog"
-      actor="demo-operator"
-      lines={rows('item')}
-      detail={rows('detail')}
-      hints="↑↓ Choose   Enter Open   Q Quit"
-    />,
+    <Keyboard>
+      <Screen
+        section="Catalog"
+        actor="demo-operator"
+        lines={rows('item')}
+        detail={rows('detail')}
+        hints="↑↓ Choose   Enter Open   Q Quit"
+      />
+    </Keyboard>,
   )
   await setImmediate()
   const environment = globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}

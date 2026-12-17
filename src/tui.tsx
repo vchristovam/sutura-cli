@@ -1,7 +1,7 @@
 import {useApp} from 'ink'
 import {renderFullscreen} from './ui/terminal.js'
 import {useEffect, useState} from 'react'
-import {useKeypress} from './ui/use-keypress.js'
+import {Keyboard, useKeypress} from './ui/use-keypress.js'
 import {
   catalog,
   createCase,
@@ -19,7 +19,15 @@ import {Editor} from './ui/editor.js'
 
 type Options = {entries?: Entry[]; factory?: typeof createCase}
 
-export function App({entries = catalog, factory = createCase}: Options) {
+export function App(props: Options) {
+  return (
+    <Keyboard>
+      <Session {...props} />
+    </Keyboard>
+  )
+}
+
+function Session({entries = catalog, factory = createCase}: Options) {
   const [actor, setActor] = useState(defaultActor)
   const [entry, select] = useState<Entry>()
   const [session, start] = useState<SupportCase>()

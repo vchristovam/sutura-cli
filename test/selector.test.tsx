@@ -5,6 +5,7 @@ import {cleanup, render} from 'ink-testing-library'
 import {act} from 'react'
 import type {Argument} from '../src/support.js'
 import {Editor} from '../src/ui/editor.js'
+import {Keyboard} from '../src/ui/use-keypress.js'
 
 afterEach(cleanup)
 
@@ -22,15 +23,17 @@ async function edit(argument: Argument, value?: string) {
   const saved: string[] = []
   let cancelled = false
   const ui = render(
-    <Editor
-      field={argument}
-      actor="demo"
-      value={value}
-      save={result => saved.push(result)}
-      cancel={() => {
-        cancelled = true
-      }}
-    />,
+    <Keyboard>
+      <Editor
+        field={argument}
+        actor="demo"
+        value={value}
+        save={result => saved.push(result)}
+        cancel={() => {
+          cancelled = true
+        }}
+      />
+    </Keyboard>,
   )
   await setImmediate()
   async function press(...keys: string[]) {
