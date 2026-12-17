@@ -46,7 +46,7 @@ export function definePipeline(pipeline: Pipeline): Entry {
     title: pipeline.title, purpose: pipeline.description,
     inputs: pipeline.arguments.map(field => ({...field, required: field.required ?? true})),
     checks: pipeline.checks ?? [], effects: pipeline.effects ?? [],
-    examples: pipeline.examples ?? ['support ' + id + ' --fixture ' + defaultFixture + ' --json'],
+    examples: pipeline.examples ?? ['sutura ' + pipeline.name + ' --fixture ' + defaultFixture + ' --json'],
     fixtures, defaultFixture,
     decide: (facts, input) => pipeline.run({facts, input}),
   }

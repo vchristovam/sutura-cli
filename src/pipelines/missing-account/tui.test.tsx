@@ -49,7 +49,7 @@ test('one approval verifies both operations before a clean new case', async () =
   await press('n')
   await see('Workflows')
   assert.doesNotMatch(frame(), /DEMO-OP|Confirm all|DEMO-17/)
-  for (let i = 0; i < catalog.length && !frame().includes(workflow.id); i++) await press(down)
+  for (let i = 0; i < catalog.length && !frame().includes('› ' + workflow.title); i++) await press(down)
   await press(enter, 'r')
   await see('ACCOUNT_AVAILABLE')
   assert.equal(sessions.length, 2)

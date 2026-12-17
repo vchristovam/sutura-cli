@@ -94,7 +94,7 @@ export function Screen({actor, lines, detail, hints, error, section = 'Case'}: P
     </Box>
     {limit > 0 && <Text color={colors.muted}>PgUp/PgDn · {start + 1}–{start + height}/{total}</Text>}
     {warnings.map(({text}, i) => <Text key={i} color="red">{text}</Text>)}
-    <Text color={rule}>{'─'.repeat(Math.max(0, width - version.length - 3))} <Text color={colors.muted}>v{version}</Text></Text>
+    <Text color={rule}>{'─'.repeat(Math.max(0, width - version.length - 2))} <Text color={colors.muted}>v{version}</Text></Text>
     {footer.map((row, i) => <Text key={i}>{row.map((item, j) => {
       const space = item.indexOf(' ')
       return <Text key={item}>{j ? '   ' : ''}<Text color={colors.accent} bold>{item.slice(0, space)}</Text>{item.slice(space)}</Text>

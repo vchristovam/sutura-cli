@@ -1,6 +1,6 @@
-# Release 0.1 verification
+# Release 0.2 verification
 
-Run `npm ci` and `npm run check` from a clean checkout with Node 24. The suite has 11 case tests, 18 CLI tests and 29 keyboard tests. The [scenario table](commands.md#settlement-previews) lists every preview. JSON comparisons ignore unique run IDs and observation times.
+Run `npm ci` and `npm run check` from a clean checkout with Node 24. The suite runs shared tests and each installed pipeline's colocated tests, including a clean build after deleting a temporary module. The [scenario table](commands.md#missing-settlement-account-previews) lists every preview. JSON comparisons ignore unique run IDs and observation times.
 
 | Check | Linux result | Evidence |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Run `npm ci` and `npm run check` from a clean checkout with Node 24. The suite h
 | A8 | Pass | Subprocesses cover exits 0 through 4 and invalid input. The POSIX terminal check covers interactive exits 0, 5, 6 and 7. |
 | A9 | Pass | Injected read and routine exceptions, malformed input and an invalid desk stay out of the recorded results and rendered output. |
 | A10 | Linux only | Installed tarball checked outside the source tree. Native Windows and WSL still need the smoke run below. |
-| A11 | Pass | Test-only entries exercise composition, catalog listing, generated help and UI discovery. Five public entries ship. |
+| A11 | Pass | The template is copied into a private build and removed again. Source discovery, the compiled CLI, Ink and the generated reference reflect both changes. |
 
 ## Packaged smoke run
 
@@ -23,12 +23,13 @@ From the checkout, pack and install into a new empty directory outside the sourc
 ```sh
 npm pack
 demo=$(mktemp -d)
-npm install --prefix "$demo" ./sutura-cli-0.1.0.tgz
-bin="$demo/node_modules/.bin/support"
+npm install --prefix "$demo" ./sutura-cli-0.2.0.tgz
+bin="$demo/node_modules/.bin/sutura"
 "$bin" --version
 "$bin" --help
 "$bin" catalog --json
-"$bin" settlement missing-account --fixture both-missing --json
+"$bin" missing-account AC-42 00DEMO00A00100 --json
+"$demo/node_modules/.bin/support" settlement missing-account --fixture both-missing --json
 python3 scripts/terminal-smoke.py "$bin"
 ```
 
@@ -37,14 +38,14 @@ On native Windows run these commands in PowerShell.
 ```powershell
 npm pack
 $demo = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-npm install --prefix $demo .\sutura-cli-0.1.0.tgz
-$bin = Join-Path $demo 'node_modules\.bin\support.cmd'
+npm install --prefix $demo .\sutura-cli-0.2.0.tgz
+$bin = Join-Path $demo 'node_modules\.bin\sutura.cmd'
 & $bin --version
 & $bin --help
 & $bin catalog --json
 & $bin settlement missing-account --fixture both-missing --json
-& $bin settlement missing-account --fixture both-missing --apply
+& $bin missing-account AC-42 00DEMO00A00100 --apply
 & $bin
 ```
 
-Expect version 0.1.0, five entries, then two proposed actions and no effects. In the interactive command, confirm once and check for two verified registrations. In the TUI open the workflow, press Right six times, R, Y and N. Open the default case, run it and check for ACCOUNT_AVAILABLE. Quit with Q and check that the shell echoes input normally. Repeat from a WSL terminal independently of the Windows run.
+Expect version 0.2.0, the installed entries, then two proposed actions and no effects. In the interactive command, confirm once and check for two verified registrations. In the TUI open the workflow, press Right six times, R, Y and N. Open the default case, run it and check for ACCOUNT_AVAILABLE. Quit with Q and check that the shell echoes input normally. Repeat from a WSL terminal independently of the Windows run.

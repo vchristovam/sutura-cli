@@ -1,11 +1,11 @@
 {
   "name": "sutura-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local support procedures for synthetic settlement tickets",
   "type": "module",
   "license": "UNLICENSED",
   "engines": { "node": ">=24" },
-  "bin": { "support": "dist/cli.js" },
+  "bin": { "sutura": "dist/cli.js", "support": "dist/cli.js" },
   "files": ["dist", "docs"],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist', {recursive: true, force: true})\" && tsc -p tsconfig.build.json",

@@ -3,6 +3,27 @@ import test from 'node:test'
 import {json, run} from '../../../test/cli-helpers.js'
 
 const workflow = 'settlement missing-account'
+const inline = 'missing-account AC-42 00DEMO00A00100'
+
+test('positional arguments select the actual target and keep the canonical v1 entry', () => {
+  const result = json(inline, 0)
+  assert.equal(result.entry, workflow)
+  assert.equal(result.reason, 'BOTH_RECORDS_ABSENT')
+  assert.deepEqual(result.data.proposedActions.map(a => a.operation), ['counterparty create', 'account register'])
+  assert.equal(json('missing-account AC-91 00DEMO00A00100', 3).reason, 'SOURCE_UNVERIFIED')
+  assert.equal(json('missing-account AC-42 OTHER', 3).reason, 'SOURCE_UNVERIFIED')
+  assert.equal(json(inline + ' DESK-B DEMO-12', 0).summary.startsWith('DEMO-12'), true)
+})
+
+test('bad arity, mixed sources and automation never approve inline changes', () => {
+  for (const command of ['missing-account AC-42', inline + ' DESK-A DEMO-17 EXTRA',
+    inline + ' DESK-X', inline + ' --stdin', inline + ' --fixture ready', inline + ' --apply',
+    inline + ' --yes', inline + ' --approval LEAK-SECRET']) {
+    assert.equal(json(command, 2, 'yes\n').reason, 'INVALID_INPUT')
+  }
+  run(inline + ' --apply', 2, 'yes\n')
+})
+
 const fixtures = [
   ['ready', 0, 'no_change', 'ACCOUNT_AVAILABLE'],
   ['wrong-owner', 3, 'needs_review', 'OWNER_CONFLICT'],

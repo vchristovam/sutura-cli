@@ -1,12 +1,14 @@
 # Automation contract v1
 
-Provide exactly one of `--fixture ID` and `--stdin`. The latter consumes one UTF-8 JSON object from a pipe or file. Only `fixture` and optional `input` are accepted. The scenario supplies the destination snapshot and initial fields. Overrides affect the request alone.
+Choose one source of input. Pass positional arguments in the order shown by `sutura <command> --help`, select `--fixture ID`, or use `--stdin`. Direct calls use the command's demo default. Mixing sources, omitting a required positional argument or giving too many values returns exit 2. The `--stdin` option consumes one UTF-8 JSON object from a pipe or file. Only `fixture` and optional `input` are accepted. The scenario supplies the destination snapshot and initial fields. Overrides affect the request alone.
 
 ```sh
 printf '%s\n' '{"fixture":"missing-context","input":{"bookingContext":"DESK-A"}}' | support settlement missing-account --stdin --json
 ```
 
-Use strings for identifiers, including leading zeroes. Demo values are `AC-42`, `00DEMO00A00100` and optional ticket `DEMO-17`. These are fictional keys. The demo accepts up to 64 ASCII letters, digits or hyphens. An empty required value yields `needs_input`. The optional booking desk is `DESK-A` or `DESK-B`. When eligibility needs it, provide the requested field and repeat the diagnosis. Lookups accept their own key and optional ticket only. See `support catalog --json` for entry-specific fields.
+Use strings for identifiers, including leading zeroes. Demo values are `AC-42`, `00DEMO00A00100` and optional ticket `DEMO-17`. These are fictional keys. The demo accepts up to 64 ASCII letters, digits or hyphens. An empty required value in a valid stdin request yields `needs_input`. The optional booking desk is `DESK-A` or `DESK-B`. When eligibility needs it, provide the requested field and repeat the diagnosis. Lookups accept their own key and optional ticket only. See `sutura catalog --json` for entry-specific fields.
+
+For example, `sutura missing-account AC-42 00DEMO00A00100 --json` and `support settlement missing-account --fixture both-missing --json` both identify the entry as `settlement missing-account`. For sensitive input, prefer stdin because shell arguments can appear in history and process listings. Never use real credentials.
 
 ## One JSON object on stdout
 
@@ -22,7 +24,7 @@ Use strings for identifiers, including leading zeroes. Demo values are `AC-42`, 
 | data.proposedActions | Ordered changes with string id, operation, description and dependsOn, an array of earlier action IDs. |
 | data.review | Optional array of review lines for a proposal. |
 | data.effects | Array of operation, reference and outcome (confirmed, rejected or unknown). Always empty in a JSON preview. |
-| data.entries | Catalog only. Array of id, kind, domain, title, purpose, inputs (name and required), checks, effects and examples. |
+| data.entries | Catalog only. Array of id, name, kind, domain, title, purpose, ordered inputs (name, description, required and optional choices), checks, effects and examples. Use name for direct calls. The stable id remains the JSON entry, including when using the shorter name. |
 
 Treat the status and reason as the contract. Ignore run IDs and observation timestamps in parity checks. Do not parse human text or assume exit 0 means a change occurred.
 

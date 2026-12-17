@@ -1,6 +1,6 @@
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {Command, Flags, Parser} from '@oclif/core'
+import {Args, Command, Flags, Parser} from '@oclif/core'
 import {
   catalog, createCase, exitCodes, failure, invalid, listCatalog,
   parseRequest, version, type Entry, type Result,
@@ -20,26 +20,41 @@ function options(entry?: Entry) {
   }
 }
 
+function usage(entry: Entry) {
+  return [entry.name, ...entry.inputs.map(field => field.required ? `<${field.name}>` : `[${field.name}]`)].join(' ')
+}
+
 export function help(entry?: Entry, entries = catalog): string {
   if (!entry) {
     return [
-      'Support · simulated demo',
-      'Usage: support [--help | --version]',
-      '       support catalog [--json]',
-      '       support <command> --help',
-      '       support <command> (--fixture ID | --stdin) [--json]',
-      'Run support in a terminal to open the interactive catalog.',
-      ...entries.map(item => `  ${item.id}  ${item.purpose}`),
+      'Sutura · simulated support',
+      'Usage: sutura [--help | --version]',
+      '       sutura catalog [--json]',
+      '       sutura <command> --help',
+      '       sutura <command> <arguments> [--json]',
+      '       sutura <command> (--fixture ID | --stdin) [--json]',
+      'Run sutura in a terminal to open the catalog. The support alias is also available.',
+      ...entries.flatMap(item => [
+        '', '  ' + usage(item) + (item.name === item.id ? '' : '  (alias: ' + item.id + ')'),
+        '    ' + item.purpose,
+      ]),
     ].join('\n')
   }
   const flags = Object.entries(options(entry)).map(([name, flag]) => ({...flag, name}))
   return [
     entry.title, entry.purpose,
-    `Usage: support ${entry.id} (--fixture ID | --stdin) [--json]`,
-    ...(entry.effects.length ? [`       support ${entry.id} --fixture ID --apply`] : []),
+    `Usage: sutura ${usage(entry)} ${entry.effects.length ? '[--json | --apply]' : '[--json]'}`,
+    `       sutura ${entry.name} (--fixture ID | --stdin) [--json]`,
+    ...(entry.effects.length ? [`       sutura ${entry.name} --fixture ID --apply`] : []),
+    ...(entry.id === entry.name ? [] : ['Legacy topic: ' + entry.id]),
+    'Direct arguments use the ' + entry.defaultFixture + ' demo scenario. Supply only one input source.',
+    '', 'Arguments in order',
+    ...entry.inputs.map(field => '  ' + field.name + (field.required ? ' (required)' : ' (optional)') +
+      '  ' + field.description + (field.choices ? ' [' + field.choices.join(' | ') + ']' : '') +
+      (field.example ? '  Example: ' + field.example : '')),
+    '', 'Options',
     ...Parser.flagUsages(flags).map(([flag, description]) => ` ${flag}  ${description}`),
-    'Inputs: ' + entry.inputs.map(input => input.name + (input.required ? ' (required)' : '')).join(', '),
-    'Checks: ' + entry.checks.join(', '),
+    'Checks: ' + (entry.checks.join(', ') || 'Input and access validation'),
     'Effects: ' + (entry.effects.join(', ') || 'Read only'),
     'Demo fixtures: ' + Object.keys(entry.fixtures).join(', '),
     'Results: ok = read complete, no_change = verified, proposed = preview only, applied = verified changes.',
@@ -83,9 +98,11 @@ function show(result: Result) {
 export async function dispatch(argv: string[], entries = catalog): Promise<number> {
   const interactive = process.stdin.isTTY && process.stdout.isTTY
   const json = argv.includes('--json')
-  const entry = entries.find(item => item.id.split(' ').every((word, index) => argv[index] === word))
+  const matches = (name: string) => name.split(' ').every((word, index) => argv[index] === word)
+  const entry = entries.find(item => matches(item.name) || matches(item.id))
   const id = entry?.id ?? (argv[0] === 'catalog' ? 'catalog' : null)
-  const args = argv.slice(id?.split(' ').length ?? 0)
+  const command = entry && matches(entry.name) ? entry.name : id
+  const args = argv.slice(command?.split(' ').length ?? 0)
   function finish(result: Result) {
     if (json) console.log(JSON.stringify(result))
     else if (result.status === 'invalid_input') console.error(result.summary + '\n' + help(entry, entries))
@@ -112,6 +129,8 @@ export async function dispatch(argv: string[], entries = catalog): Promise<numbe
   class CatalogCommand extends Command {
     static override id = id ?? 'catalog'
     static override flags = options(entry)
+    static override args = Object.fromEntries((entry?.inputs ?? []).map(field =>
+      [field.name, Args.string({description: field.description, required: false, ignoreStdin: true})]))
     static override description = entry?.purpose
     static override examples = entry?.examples ?? []
 
@@ -120,12 +139,17 @@ export async function dispatch(argv: string[], entries = catalog): Promise<numbe
     }
 
     async run() {
-      const {flags} = await this.parse(CatalogCommand)
+      const {flags, args: values} = await this.parse(CatalogCommand)
       if (!entry) return finish(listCatalog(entries))
       if ((flags.apply && !interactive) || (flags.stdin && process.stdin.isTTY)) {
         return finish(invalid(id))
       }
-      const request = flags.stdin ? await readRequest() : parseRequest({fixture: flags.fixture})
+      const external = flags.stdin || flags.fixture !== undefined
+      if (external && Object.keys(values).length) return finish(invalid(id))
+      if (!external && entry.inputs.some(field => field.required && !values[field.name])) return finish(invalid(id))
+      const request = flags.stdin ? await readRequest()
+        : external ? parseRequest({fixture: flags.fixture})
+        : {fixture: entry.defaultFixture, input: values}
       const session = createCase(entry, request.fixture, request.input)
       try {
         const diagnosis = session.diagnose()

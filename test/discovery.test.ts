@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
+import {execFileSync, spawnSync} from 'node:child_process'
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -29,10 +29,11 @@ test('invalid field values fail before execution and local fixtures stay private
 })
 
 test('undeclared proposals cannot reach the approval or write path', () => {
-  const c = createCase({...probe, decide: () => ({
-    ...outcome('proposed', 'UNSAFE', 'Unexpected'), operations: ['counterparty create'],
-  })}, 'local-only')
+  const eligible = catalog.find(entry => entry.id === 'counterparty create')!
+  assert.equal(createCase(eligible, 'both-missing').diagnose().status, 'proposed')
+  const c = createCase({...eligible, effects: []}, 'both-missing')
   const review = c.diagnose()
+  assert.equal(review.reason, 'INVALID_PROPOSAL')
   assert.deepEqual(review.data.proposedActions, [])
   assert.equal(c.confirm(review).status, 'failed')
   assert.deepEqual(c.demo.attempts, [])
@@ -74,6 +75,11 @@ test('folder lifecycle discovers a new procedure and removes its compiled and do
     `])
     assert.equal(frame.includes('Check region'), present, frame)
     if (present) {
+      const inline = JSON.parse(run(['dist/cli.js', 'check-region', 'WEST', '--json']))
+      assert.equal(inline.reason, 'WEST_REGION')
+      const east = spawnSync(process.execPath, ['dist/cli.js', 'check-region', 'EAST', '--json'], {cwd, env, encoding: 'utf8'})
+      assert.equal(east.status, 3)
+      assert.equal(JSON.parse(east.stdout).reason, 'OTHER_REGION')
       const result = JSON.parse(run(['dist/cli.js', 'check-region', '--fixture', 'local-only', '--json']))
       assert.equal(result.reason, 'WEST_REGION')
       assert.deepEqual(result.data.effects, [])

@@ -44,7 +44,7 @@ function Catalog({actor, entries, select}: {actor: string, entries: Entry[], sel
   }
   const current = ordered[focus]
   const detail: Line[] = [
-    {text: current.id, tone: 'accent'},
+    {text: 'sutura ' + current.name, tone: 'accent'},
     {text: ''}, {text: current.purpose}, {text: ''},
     {text: 'Required inputs', tone: 'muted'},
     {text: current.inputs.filter(f => f.required).map(f => f.name).join('  ·  ') || 'None'},
@@ -71,6 +71,7 @@ interface SetupProps {
 }
 
 function Setup({actor, entry, factory, start, home}: SetupProps) {
+  const [ready, setReady] = useState(false)
   const fixtures = Object.keys(entry.fixtures)
   const [index, choose] = useState(0)
   const [focus, move] = useState(0)
@@ -97,6 +98,9 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
       catch {warn('Check the input values and try again.')}
     }
   }), {isActive: !editing})
+
+  useEffect(() => {setReady(true)}, [])
+  if (!ready) return null
 
   if (editing) return <Editor actor={actor} field={entry.inputs[focus]} cancel={() => edit(false)}
     save={value => {update(validate(entry, {...input, [field]: value})); edit(false); warn('')}}/>
