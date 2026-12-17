@@ -1,7 +1,7 @@
 {
   "name": "sutura-cli",
   "version": "0.2.0",
-  "description": "Local support procedures for synthetic settlement tickets",
+  "description": "Modular support pipelines for institutional fixed-income trades",
   "type": "module",
   "license": "UNLICENSED",
   "engines": { "node": ">=24" },

@@ -1,6 +1,12 @@
 # Sutura CLI
 
-Investigate a missing settlement account, review the evidence, and copy a ticket update from the terminal. Version 0.2 uses synthetic data and in-memory services only. It never connects to a corporate system, reads credentials or posts a ticket.
+Sutura is a command-line toolkit for developers supporting **institutional fixed-income trades**. It turns recurring support scenarios into reusable procedures that a developer can run from a shell or follow step by step in an interactive terminal.
+
+Each **pipeline** handles one support scenario. It defines the information to collect, the checks to run, how to interpret the findings and which corrections an operator can review. Pipelines can share **operations**, such as a lookup, without sharing the same inputs or decision rules.
+
+For example, a support team could write separate pipelines for a trade missing from the booking system, an allocation that does not match the executed quantity, or a settlement instruction rejected by a custodian. Each would start from a different symptom and collect different evidence.
+
+**Version 0.2 ships one example pipeline** for a missing settlement account. Its account and counterparty operations demonstrate how a pipeline combines checks and verifies an approved correction. The scenarios above illustrate possible future pipelines. All data and services are simulated in memory. Sutura has no live integrations and never posts a ticket.
 
 ## Run from source
 
@@ -14,27 +20,36 @@ npm test
 npm start
 ```
 
-The executable is `sutura`. The `support` alias and existing two-word commands still work. In a checkout use `node dist/cli.js` in its place. Run `npm run check` for strict TypeScript checks, tests and a generated reference check.
+Use `node dist/cli.js` in place of `sutura` when running from a checkout. After installation, both `sutura` and its compatibility alias `support` are available. Run `npm run check` for strict TypeScript checks, tests and a generated reference check.
 
-## Run a pipeline inline
+## Find and run a pipeline
+
+Run `sutura` to browse the catalog interactively. From a shell, use `sutura --help` to list commands or `sutura catalog --json` to inspect their inputs and possible effects. Each pipeline defines its own positional arguments.
+
+```text
+sutura <pipeline> --help
+sutura <pipeline> <arguments...>
+sutura <pipeline> <arguments...> --json
+```
+
+The default command runs a diagnosis and previews any proposed changes. For pipelines that permit corrections, `--apply` opens a confirmation prompt in an interactive terminal. JSON and stdin requests are read-only. Each CLI process starts a fresh case.
+
+### Example pipeline for a missing settlement account
+
+In this example, a developer needs to find out why a settlement account is unavailable for booking. The first argument is the account reference and the second is the intended counterparty's CNPJ. This pipeline also accepts a booking desk and a ticket reference.
 
 ```sh
-sutura --help
 sutura missing-account --help
 sutura missing-account AC-42 00DEMO00A00100
 sutura missing-account AC-42 00DEMO00A00100 --json
 sutura missing-account AC-42 00DEMO00A00100 --apply
 ```
 
-The first argument identifies the account. The second is the intended counterparty's CNPJ. The optional third and fourth arguments are the booking desk and ticket reference. Direct calls use the **both-missing** demo snapshot. The first two calls with a target only preview changes. The last asks for confirmation in a terminal.
+Direct calls to this pipeline use the `both-missing` demo snapshot. After confirmation, Sutura creates and verifies the counterparty before registering the account. It then checks whether the account is available for booking. The [command reference](docs/commands.md) lists all 14 fixtures for this example and the four operations you can run separately.
 
-## Add or remove a pipeline
+## Work through a case interactively
 
-Copy [the example folder](templates/check-region) to `src/pipelines/check-region`, then run `npm run docs` and `npm run check`. Run `node dist/cli.js check-region WEST` to try it. Removing that folder and repeating the same two commands removes its command, tests, terminal entry and generated documentation. The [authoring guide](docs/contributing.md) covers the full example, validation, shared operations and removal.
-
-## Try a ticket
-
-Open `sutura` in a terminal, press Enter on **Missing settlement account**, then press Right six times to select **both-missing**. Press R to investigate. Use Up and Down to select evidence and Space to expand it. Confirm the two listed changes once with Y, or use Esc to cancel. The counterparty must be verified before the account can be registered. Select the plain-text summary to copy it, then press N to start a fresh case. Press Q in the catalog to exit.
+Choose a pipeline, supply the case details and review the findings. If a correction is available, press Y to confirm the listed changes together or Esc to cancel. Select the plain-text result to copy it into a ticket.
 
 | Screen | Controls |
 | --- | --- |
@@ -44,21 +59,18 @@ Open `sutura` in a terminal, press Enter on **Missing settlement account**, then
 | Review | E edits a field and recomputes. X simulates access expiry. On the next confirmation, use A to sign back in or B to change operator. Both require a new review. |
 | Result | R repeats diagnosis against the same destination. N clears the case. Q exits. Use PgUp and PgDn for longer screens. |
 
-Check the same scenarios from a shell after installation.
+## Add or remove a pipeline
+
+Each pipeline lives in its own folder under [`src/pipelines/`](src/pipelines). Its definition supplies the command, argument descriptions, terminal catalog entry and generated documentation. To try the [example template](templates/check-region) from a checkout, run the following commands.
 
 ```sh
-sutura --version
-sutura catalog --json
-support settlement missing-account --help
-support settlement missing-account --fixture both-missing --json
-support settlement missing-account --fixture both-missing --apply
-support account lookup --fixture wrong-owner --json
-support counterparty lookup --fixture ready --json
-support account register --fixture account-missing --apply
-support counterparty create --fixture both-missing --apply
+cp -R templates/check-region src/pipelines/check-region
+npm run docs
+npm run check
+node dist/cli.js check-region WEST
 ```
 
-Only an interactive `--apply` can ask for approval on the command line. Enter cancels. Each process starts fresh. JSON and stdin are read-only. The [command reference](docs/commands.md) lists the 14 scenarios and their preview outcomes.
+To remove the example, move `src/pipelines/check-region` outside `src` and rerun `npm run docs` and `npm run check`. Restart the terminal UI to see the updated catalog. The [authoring guide](docs/contributing.md) covers validation, shared operations, tests and retiring a command.
 
 ## Install and upgrade
 
