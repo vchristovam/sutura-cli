@@ -15,6 +15,10 @@ def run(args, interactions, expected, code):
     pid, fd = pty.fork()
     if pid == 0:
         termios.tcsetwinsize(0, (24, 80))
+        if not args:
+            # Ink buffers dynamic frames until exit in CI. This child has a real PTY.
+            os.environ.pop("CI", None)
+            os.environ.pop("CONTINUOUS_INTEGRATION", None)
         os.execvp(sys.argv[1], [*sys.argv[1:], *args])
     output = b""
     frame = b""
