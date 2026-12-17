@@ -19,6 +19,7 @@ def run(args, interactions, expected, code):
             # Ink buffers dynamic frames until exit in CI. This child has a real PTY.
             os.environ.pop("CI", None)
             os.environ.pop("CONTINUOUS_INTEGRATION", None)
+            os.environ["TERM"] = "xterm-256color"
         os.execvp(sys.argv[1], [*sys.argv[1:], *args])
     output = b""
     frame = b""
@@ -58,15 +59,58 @@ def run(args, interactions, expected, code):
     assert b"00DEMO00A00100" not in output and b"AC-42" not in output
     if args:
         assert output.count(b"Confirm all changes?") == 1
-    print("PASS", args[0] if args else "two TUI cases", code, *expected)
+        assert b"\x1b[?1049" not in output
+    else:
+        enter = b"\x1b[?1049h"
+        leave = b"\x1b[?1049l"
+        assert output.count(enter) == output.count(leave) == 1
+        assert output.index(enter) < output.index(b"Catalog") < output.index(leave)
+        assert b"\x1b[3J" not in output
+        assert b"\x1b[?25h" in output[output.rfind(b"\x1b[?25l"):]
+    print("PASS", args[0] if args else "TUI", code, *expected)
 
 
 entries = json.loads(subprocess.check_output([*sys.argv[1:], "catalog", "--json"]))["data"]["entries"]
+run([], [("Enter Open", b"\x03")], ["Catalog"], 0)
 workflows = [entry for entry in entries if entry["kind"] == "workflow"]
 domains = dict.fromkeys(entry["domain"] for entry in workflows)
 ordered = [entry for domain in domains for entry in workflows if entry["domain"] == domain]
-target = next((index for index, entry in enumerate(ordered) if entry["name"] == "missing-account"), None)
-if target is None:
+
+
+def choose_workflow(name):
+    steps = []
+    for entry in ordered:
+        selected = "› " + entry["title"]
+        if entry["name"] == name:
+            return [*steps, (selected, b"\r")]
+        steps.append((selected, b"\x1b[B"))
+    return []
+
+
+status = choose_workflow("order-status")
+if status:
+    run([], [
+        *status,
+        ("Run checks", b"\x1b[B"),
+        ("› status", b"\r"),
+        ("Enter Select", b"\x1b[B"),
+        ("› ○ Cancelled", b"\r"),
+        ("Run checks", b"\x1b[B"),
+        ("› urgent", b"\r"),
+        ("Enter Select", b"\x1b[A"),
+        ("› ○ Yes", b"\r"),
+        ("Run checks", b"\x1b[B"),
+        ("› evidence", b"\r"),
+        ("Space Toggle", b" "),
+        ("[x] Desk instruction", b"\x1b[B"),
+        ("› [ ] Venue report", b" "),
+        ("2 selected", b"\r"),
+        ("Run checks", b"r"),
+        ("STATUS_REQUEST_DRAFTED", b"q"),
+    ], ["STATUS_REQUEST_DRAFTED", "Urgent review", "Cancelled", "Venue report"], 0)
+
+choose = choose_workflow("missing-account")
+if not choose:
     run([], [("Enter Open", b"q")], ["Operations"], 0)
     sys.exit(0)
 
@@ -88,8 +132,6 @@ for command, fixture in [("counterparty create", "both-missing"), ("account regi
     run([*command.split(), "--fixture", fixture, "--apply"],
         [("Confirm all changes?", b"yes\r")], ["applied", "DEMO-OP-01"], 0)
 
-choose = [("› " + entry["title"], b"\x1b[B") for entry in ordered[:target]]
-choose.append(("› " + ordered[target]["title"], b"\r"))
 steps = list(choose)
 for name in ["ready", "wrong-owner", "inactive", "not-selectable", "pending-delivery", "account-missing"]:
     steps.append(("‹ " + name + " ›", b"\x1b[C"))

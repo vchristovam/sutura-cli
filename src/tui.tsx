@@ -1,4 +1,5 @@
-import {render, useApp} from 'ink'
+import {useApp} from 'ink'
+import {renderFullscreen} from './ui/terminal.js'
 import {useEffect, useState} from 'react'
 import {useKeypress} from './ui/use-keypress.js'
 import {
@@ -78,6 +79,9 @@ function Catalog({
     {text: ''},
     {text: current.effects.length ? 'Changes after review' : 'Read only', tone: 'muted'},
     ...current.effects.map((op, index) => ({text: index + 1 + '  ' + op})),
+    {text: ''},
+    {text: 'Example', tone: 'muted'},
+    {text: current.examples[0] ?? 'sutura ' + current.name + ' --help', tone: 'accent'},
   ]
   useKeypress((input, key) => {
     if (key.downArrow) move((focus + 1) % ordered.length)
@@ -190,5 +194,5 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
 }
 
 export async function runTui(): Promise<void> {
-  await render(<App />).waitUntilExit()
+  await renderFullscreen(<App />)
 }
