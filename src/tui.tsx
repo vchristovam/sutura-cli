@@ -149,6 +149,7 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
       <Editor
         actor={actor}
         field={entry.inputs[focus]}
+        value={input[field]}
         cancel={() => edit(false)}
         save={value => {
           update(validate(entry, {...input, [field]: value}))

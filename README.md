@@ -4,7 +4,7 @@ Sutura is a command-line toolkit for developers supporting **institutional fixed
 
 Each **pipeline** handles one support scenario. It defines the information to collect, the checks to run, how to interpret the findings and which corrections an operator can review. Pipelines can share **operations**, such as a lookup, without sharing the same inputs or decision rules.
 
-Two examples show how this works. **Allocation mismatch** compares two quantities and recommends what to investigate. **Missing settlement account** combines account and counterparty checks and verifies an approved correction. Both run on synthetic data. Sutura has no live integrations and never posts a ticket.
+**Allocation mismatch** compares two quantities. **Missing settlement account** combines account and counterparty checks and verifies an approved correction. **Order status request** turns a selection of fixed values into a ticket draft. All examples use synthetic data. Sutura has no live integrations and never posts a ticket.
 
 ## Run from source
 
@@ -29,6 +29,18 @@ sutura <pipeline> <arguments...> --json
 ```
 
 The default command runs a diagnosis and previews any proposed changes. For pipelines that permit corrections, `--apply` opens a confirmation prompt in an interactive terminal. JSON and stdin requests are read-only. Each CLI process starts a fresh case.
+
+### Pick a status and draft a ticket
+
+Run `sutura` and open **Orders → Order status request**. Highlight **status**, press Enter, choose a status with the arrow keys and press Enter again. For **urgent**, pick Yes or No. For **evidence**, toggle each supporting record with Space and press Enter to save the set. Esc backs out without saving. Press R to generate a masked ticket draft. This example never changes the order.
+
+The same inputs work from a shell.
+
+```sh
+sutura order-status --help
+sutura order-status ORD-42 CANCELLED true desk,venue
+sutura order-status ORD-42 CONFIRMED false --json
+```
 
 ### Check a trade allocation
 
@@ -57,7 +69,9 @@ Direct calls to this pipeline use the `both-missing` demo snapshot. After confir
 
 ## Work through a case interactively
 
-Choose a pipeline, supply the case details and review the findings. If a correction is available, press Y to confirm the listed changes together or Esc to cancel. Select the plain-text result to copy it into a ticket.
+Run `sutura` with no arguments in a terminal that supports the alternate screen, such as Windows Terminal hosting CMD or PowerShell. Sutura fills the window, keeps keyboard shortcuts at the bottom and adjusts to resizing. On a narrow screen, details follow the list. Use PgUp and PgDn to scroll. If both panels overflow, Tab switches which one scrolls.
+
+Choose a pipeline, supply the case details and review the findings. Selecting a value never approves a correction. Press Y at the separate review screen to confirm the listed changes together or Esc to cancel. Copy the plain-text result before quitting. Q from the catalog or a result, or Ctrl+C anywhere, restores the previous shell screen. Ordinary CLI commands stay inline.
 
 | Screen        | Controls                                                                                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

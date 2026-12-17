@@ -34,6 +34,41 @@ Choose a synthetic ticket, the correct outcome and the conditions where support 
 | `examples`                       | Complete shell invocations with synthetic values. These appear in help, the setup screen and Markdown.                                                                                                                                                                                                                                                             |
 | `*.test.ts` or `*.test.tsx`      | Tests live beside the definition. The test runner finds them and the production build excludes them.                                                                                                                                                                                                                                                               |
 
+### Offer a fixed list of values
+
+Use an `enum` for exactly one option, `boolean` for Yes or No, or `multiselect` for a set. The terminal shows each label and optional description. The CLI accepts the stable, case-sensitive `value`. A field without a type is plain text. Existing `choices: ['DESK-A', 'DESK-B']` declarations still work as single-select lists.
+
+```ts
+arguments: [
+  {
+    name: 'status',
+    type: 'enum',
+    description: 'Requested order status',
+    options: [
+      {value: 'CONFIRMED', label: 'Confirmed', description: 'Request confirmation'},
+      {value: 'CANCELLED', label: 'Cancelled', description: 'Request cancellation'},
+    ],
+  },
+  {name: 'urgent', type: 'boolean', description: 'Flag for urgent review'},
+  {
+    name: 'evidence',
+    type: 'multiselect',
+    description: 'Available records',
+    required: false,
+    options: [
+      {value: 'desk', label: 'Desk instruction'},
+      {value: 'venue', label: 'Venue report'},
+    ],
+  },
+]
+```
+
+Supply nonempty, unique labels and IDs. IDs start with an ASCII letter or digit and contain up to 64 letters, digits or hyphens. Declare boolean fields without `options`. Use either legacy `choices` or typed `options` on a field. Keep identifiers such as `cnpj`, `accountRef` and `ticketRef` out of option lists because labels and values are public metadata.
+
+Use strings in fixtures, for example `{status: 'CANCELLED', urgent: 'true', evidence: 'desk,venue'}`. A decision always receives strings. Compare booleans with `input.urgent === 'true'` because the string `'false'` is truthy. A multiselect becomes a comma-separated string in declaration order. Empty selections count as missing input. Selecting any option supplies context only. The shared review step is still required for corrections.
+
+See the [order status example](https://github.com/vchristovam/sutura-cli/blob/main/src/pipelines/order-status/index.ts) for a complete read-only procedure and the [automation contract](automation.md) for native JSON inputs. Rebuild with `npm run docs` after editing options.
+
 ### Compare quantities without a service call
 
 Use `format: 'whole-units'` only for non-sensitive counts that operators should see in full. The shared validator accepts digit strings and the pipeline can impose a narrower range. Other fields keep the default masking behavior. See [allocation mismatch](https://github.com/vchristovam/sutura-cli/blob/main/src/pipelines/allocation-mismatch/index.ts) for a read-only decision that uses exact integer arithmetic and requires no settlement operations.

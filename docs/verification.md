@@ -18,6 +18,8 @@ Run `npm ci` and `npm run check` from a clean checkout with Node 24. The suite r
 
 ## Packaged smoke run
 
+In Windows Terminal with CMD or PowerShell, start Sutura after printing a line of text at the prompt. Resize the window, confirm the shortcuts stay on the bottom row and open **Order status request**. Change the status, choose Yes for urgency, and mark two supporting records with Space. Press Enter, then R to inspect the draft. Press Q and confirm the original prompt and text reappear. Repeat with Ctrl+C while a selector is open. CLI commands such as `sutura --help` should print inline.
+
 From the checkout, pack and install into a new empty directory outside the source tree. On Linux or WSL use the following commands. Python 3.11+ is needed only for the optional POSIX terminal driver.
 
 ```sh
@@ -48,4 +50,4 @@ $bin = Join-Path $demo 'node_modules\.bin\sutura.cmd'
 & $bin
 ```
 
-Expect the version in `package.json`, the installed entries, then two proposed actions and no effects. In the interactive command, confirm once and check for two verified registrations. In the TUI open the workflow, press Right six times, R, Y and N. Open the default case, run it and check for ACCOUNT_AVAILABLE. Quit with Q and check that the shell echoes input normally. Repeat from a WSL terminal independently of the Windows run.
+Expect the version in `package.json`, the installed entries, then two proposed actions and no effects. In the interactive command, confirm once and check for two verified registrations. In the TUI open **Missing settlement account**, select **both-missing**, then press R, Y and N. Reopen the same workflow with its default case, run it and check for ACCOUNT_AVAILABLE. Quit with Q and check that the shell echoes input normally. Repeat from a WSL terminal independently of the Windows run.

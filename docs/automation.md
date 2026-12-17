@@ -10,6 +10,24 @@ Use strings for identifiers, including leading zeroes. Demo values are `AC-42`, 
 
 For example, `sutura missing-account AC-42 00DEMO00A00100 --json` and `support settlement missing-account --fixture both-missing --json` both identify the entry as `settlement missing-account`. For sensitive input, prefer stdin because shell arguments can appear in history and process listings. Never use real credentials.
 
+### Fixed choices
+
+`sutura catalog --json` returns each field's `type`. For selectors, `options` contains the stable `value`, the operator-facing `label` and an optional `description`. Legacy fields keep their `choices` array as well. Use option values exactly as declared.
+
+| Type          | Positional value  | JSON input                                           |
+| ------------- | ----------------- | ---------------------------------------------------- |
+| `string`      | `ORD-42`          | `"ORD-42"`                                           |
+| `enum`        | `CANCELLED`       | `"CANCELLED"`                                        |
+| `boolean`     | `true` or `false` | A JSON boolean or the corresponding lowercase string |
+| `multiselect` | `desk,venue`      | `["desk","venue"]` or `"desk,venue"`                 |
+
+Duplicate or unknown selections, spaces around commas and wrong JSON types return exit 2. An empty string clears a field. An empty array clears a multiselect. A missing required value in a valid request returns `needs_input`. The following commands produce the same draft, with evidence in declaration order.
+
+```sh
+sutura order-status ORD-42 CANCELLED true desk,venue --json
+printf '%s\n' '{"fixture":"draft","input":{"orderRef":"ORD-42","status":"CANCELLED","urgent":true,"evidence":["venue","desk"]}}' | sutura order-status --stdin --json
+```
+
 ### Allocation quantities
 
 `sutura allocation-mismatch <executedQty> <allocatedQty> [ticketRef]` compares two operator-supplied totals for the same trade. The catalog marks these arguments with `format: "whole-units"`. Pass base-10 digit strings of up to 64 characters. Execution must be positive, and the allocated total can be zero. Both quantities are visible in the terminal and summary. Use synthetic data only.

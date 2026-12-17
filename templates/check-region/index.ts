@@ -9,7 +9,11 @@ export default definePipeline({
     {
       name: 'region',
       description: 'Region assigned to the ticket',
-      choices: ['WEST', 'EAST'],
+      type: 'enum',
+      options: [
+        {value: 'WEST', label: 'West', description: 'Western desk'},
+        {value: 'EAST', label: 'East', description: 'Eastern desk'},
+      ],
       example: 'WEST',
     },
   ],

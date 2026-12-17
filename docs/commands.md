@@ -56,6 +56,9 @@ Arguments in order
   accountRef (required)  External settlement account reference
   cnpj (required)  Brazilian legal entity identifier of the intended counterparty
   bookingContext (optional)  Booking desk used for eligibility [DESK-A | DESK-B]
+    enum · choose one
+    DESK-A
+    DESK-B
   ticketRef (optional)  Synthetic support ticket reference
 
 Options
@@ -93,6 +96,57 @@ Examples:
 | arrived-during-review | proposed | ACCOUNT_ABSENT | 0 | account register |
 | second-write-timeout | proposed | BOTH_RECORDS_ABSENT | 0 | counterparty create then account register |
 | first-write-timeout | proposed | ACCOUNT_ABSENT | 0 | account register |
+
+## order-status
+
+```text
+Order status request
+Draft a ticket for a requested order status. No order is changed.
+Usage: sutura order-status <orderRef> <status> <urgent> [evidence] [--json]
+       sutura order-status (--fixture ID | --stdin) [--json]
+Direct arguments use the draft demo scenario. Supply only one input source.
+
+Arguments in order
+  orderRef (required)  Synthetic order reference
+  status (required)  Requested order status [CONFIRMED | CANCELLED | REJECTED | SETTLED]
+    enum · choose one
+    CONFIRMED · Confirmed — Request confirmation
+    CANCELLED · Cancelled — Request cancellation
+    REJECTED · Rejected — Report a rejection
+    SETTLED · Settled — Report completed settlement
+  urgent (required)  Flag this request for urgent review [true | false]
+    boolean · true or false
+    true · Yes
+    false · No
+  evidence (optional)  Supporting records available for review [desk | venue | custodian]
+    multiselect · comma-separated values or a JSON array on stdin
+    desk · Desk instruction
+    venue · Venue report
+    custodian · Custodian message
+
+Options
+  --fixture FIXTURE  Load a synthetic scenario.
+  --json  Print one read-only JSON result.
+  --stdin  Read one JSON object containing fixture and optional input overrides.
+Checks: Input and access validation
+Effects: Read only
+Demo fixtures: draft, missing-status, settlement-report
+Results: ok = read complete, no_change = verified, proposed = preview only, applied = verified changes.
+needs_input = supply missing values, needs_review = investigate, pending = recheck later.
+invalid_input = check usage, denied = check access, failed = technical failure, cancelled = no writes.
+partial = some changes verified, unknown = uncertain outcome. Reconcile references before retrying.
+Examples:
+  sutura order-status ORD-42 CANCELLED true desk,venue
+  sutura order-status ORD-42 CONFIRMED false --json
+```
+
+### Order status request previews
+
+| Fixture | Status | Reason | Exit | Ordered changes |
+| --- | --- | --- | --- | --- |
+| draft | ok | STATUS_REQUEST_DRAFTED | 0 | None |
+| missing-status | needs_input | INPUT_REQUIRED | 3 | None |
+| settlement-report | ok | STATUS_REQUEST_DRAFTED | 0 | None |
 
 ## account lookup
 
@@ -136,6 +190,9 @@ Arguments in order
   accountRef (required)  External settlement account reference
   cnpj (required)  Brazilian legal entity identifier of the intended counterparty
   bookingContext (optional)  Booking desk used for eligibility [DESK-A | DESK-B]
+    enum · choose one
+    DESK-A
+    DESK-B
   ticketRef (optional)  Synthetic support ticket reference
 
 Options

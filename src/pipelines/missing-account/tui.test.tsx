@@ -75,12 +75,30 @@ await test('details use stored evidence and the missing desk resumes the same ca
   await press(' ', ' ', ' ')
   assert.equal(frame(), compact)
   assert.deepEqual(calls, first)
-  await press(enter, 'SECRET-MARKER', enter)
-  await see('Enter DESK-A or DESK-B.')
+  await press(enter)
+  await see('DESK-B')
+  await press('SECRET-MARKER', enter)
+  await see('Choose a listed option.')
+  assert.deepEqual(calls, first)
   await press('\x15', 'DESK-A', enter)
   await see('ACCOUNT_AVAILABLE')
   assert.equal(calls.filter(item => item === 'account-lookup').length, 1)
   assert.doesNotMatch(ui.frames.join(''), /SECRET-MARKER|00DEMO00A00100|AC-42/)
+})
+
+await test('changing a desk at review refreshes the proposal without authorizing it', async () => {
+  const {press, see, sessions} = await open('account-missing')
+  await see('Y Confirm all')
+  await press('e', down, down, enter)
+  await see('Enter Select')
+  await press(down, enter)
+  await see('Y Confirm all')
+  const session = sessions[0]
+  assert.equal(session.input.bookingContext, 'DESK-B')
+  assert.deepEqual(session.demo.attempts, [])
+  await press(esc)
+  await see('cancelled')
+  assert.deepEqual(session.demo.attempts, [])
 })
 
 await test('delivery recheck is explicit and finish leaves delivery pending', async () => {

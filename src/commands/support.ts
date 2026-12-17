@@ -6,6 +6,8 @@ import {
   createCase,
   exitCodes,
   failure,
+  fieldOptions,
+  fieldType,
   invalid,
   listCatalog,
   parseRequest,
@@ -72,16 +74,29 @@ export function help(entry?: Entry, entries = catalog): string {
     'Direct arguments use the ' + entry.defaultFixture + ' demo scenario. Supply only one input source.',
     '',
     'Arguments in order',
-    ...entry.inputs.map(
-      field =>
-        '  ' +
-        field.name +
-        (field.required ? ' (required)' : ' (optional)') +
-        '  ' +
-        field.description +
-        (field.choices ? ' [' + field.choices.join(' | ') + ']' : '') +
-        (field.example ? '  Example: ' + field.example : ''),
-    ),
+    ...entry.inputs.flatMap(field => {
+      const type = fieldType(field)
+      const choices = fieldOptions(field)
+      return [
+        `  ${field.name} (${field.required ? 'required' : 'optional'})  ${field.description}` +
+          (choices ? ' [' + choices.map(option => option.value).join(' | ') + ']' : '') +
+          (field.example ? '  Example: ' + field.example : ''),
+        ...(type === 'multiselect'
+          ? ['    multiselect · comma-separated values or a JSON array on stdin']
+          : type === 'boolean'
+            ? ['    boolean · true or false']
+            : type === 'enum'
+              ? ['    enum · choose one']
+              : []),
+        ...(choices ?? []).map(
+          ({value, label, description}) =>
+            '    ' +
+            value +
+            (label !== value ? ' · ' + label : '') +
+            (description ? ' — ' + description : ''),
+        ),
+      ]
+    }),
     '',
     'Options',
     ...Parser.flagUsages(flags).map(([flag, description]) => ` ${flag}  ${description}`),

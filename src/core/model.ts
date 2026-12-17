@@ -49,14 +49,55 @@ export interface Decision {
   operations?: Operation[]
   requiredInputs?: Field[]
 }
+export interface FieldOption {
+  value: string
+  label: string
+  description?: string
+}
+
 export interface Argument {
   name: string
   description: string
+  type?: 'string' | 'enum' | 'boolean' | 'multiselect'
+  options?: FieldOption[]
   format?: 'whole-units'
   required?: boolean
   choices?: string[]
   example?: string
   validate?: (value: string) => boolean
+}
+
+export function fieldType(field: Argument) {
+  return field.type ?? (field.choices ? 'enum' : 'string')
+}
+
+export function fieldOptions(field: Argument): readonly FieldOption[] | undefined {
+  if (field.type === 'boolean')
+    return [
+      {value: 'true', label: 'Yes'},
+      {value: 'false', label: 'No'},
+    ]
+  return field.options ?? field.choices?.map(value => ({value, label: value}))
+}
+
+export function isProtectedField(name: string) {
+  return ['accountRef', 'cnpj', 'ticketRef'].includes(name)
+}
+
+function selectedOptions(field: Argument, value: unknown) {
+  const options = fieldOptions(field)
+  if (!options) return
+  const type = fieldType(field)
+  const items =
+    type === 'multiselect'
+      ? typeof value === 'string'
+        ? value.split(',')
+        : value
+      : [type === 'boolean' && typeof value === 'boolean' ? String(value) : value]
+  if (!Array.isArray(items)) return null
+  const values = new Set<unknown>(items)
+  const selected = options.filter(option => values.has(option.value))
+  return selected.length === items.length ? selected : null
 }
 
 export interface EntryInfo {
@@ -102,6 +143,10 @@ export function outcome(
 export function mask(field: Field | Argument, value?: string): string {
   if (!value) return '(unset)'
   if (typeof field !== 'string') {
+    if (isProtectedField(field.name)) return mask(field.name, value)
+    const selected = selectedOptions(field, value)
+    if (selected === null) return '***'
+    if (selected) return selected.map(option => option.label).join(', ')
     if (field.format === 'whole-units' && /^\d+$/.test(value)) return value
     return mask(field.name, value)
   }
@@ -111,7 +156,11 @@ export function mask(field: Field | Argument, value?: string): string {
 }
 
 function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+  )
 }
 
 export function parseRequest(value: unknown): {fixture: string; input?: unknown} {
@@ -127,14 +176,16 @@ export function parseRequest(value: unknown): {fixture: string; input?: unknown}
 export function validate(entry: EntryInfo, input: unknown): Input {
   if (!record(input)) throw Error('Invalid input')
   const values: Input = {}
-  for (const [key, value] of Object.entries(input)) {
+  for (const [key, raw] of Object.entries(input)) {
     const field = entry.inputs.find(f => f.name === key)
+    if (!field || Object.hasOwn(Object.prototype, key)) throw Error('Invalid field')
+    const selected = raw === '' ? undefined : selectedOptions(field, raw)
+    if (selected === null) throw Error('Invalid field')
+    const value = selected ? selected.map(option => option.value).join(',') : raw
     if (
-      !field ||
       typeof value !== 'string' ||
-      !/^[A-Za-z0-9-]{0,64}$/.test(value) ||
+      (!selected && !/^[A-Za-z0-9-]{0,64}$/.test(value)) ||
       (value && field.format === 'whole-units' && !/^\d+$/.test(value)) ||
-      (value && field.choices && !field.choices.includes(value)) ||
       (value && field.validate && !field.validate(value)) ||
       (key === 'bookingContext' && value && !['DESK-A', 'DESK-B'].includes(value))
     ) {

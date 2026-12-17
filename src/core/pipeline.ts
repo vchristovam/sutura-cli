@@ -1,4 +1,4 @@
-import type {Argument, Decision, EntryInfo, Input, Operation} from './model.js'
+import type {Argument, Decision, EntryInfo, FieldOption, Input, Operation} from './model.js'
 export {outcome} from './model.js'
 
 export interface Facts {
@@ -29,13 +29,21 @@ export interface Entry extends EntryInfo {
   decide: (facts: Readonly<Facts>, input: Readonly<Input>) => Decision
 }
 
+export type Parameter = Omit<Argument, 'type' | 'options' | 'choices' | 'format'> &
+  (
+    | {type?: 'string'; format?: 'whole-units'; options?: never; choices?: never}
+    | {type?: never; choices: string[]; options?: never; format?: never}
+    | {type: 'enum' | 'multiselect'; options: FieldOption[]; choices?: never; format?: never}
+    | {type: 'boolean'; choices?: never; options?: never; format?: never}
+  )
+
 interface Pipeline {
   name: string
   id?: string
   domain: string
   title: string
   description: string
-  arguments: Argument[]
+  arguments: Parameter[]
   checks?: Check[]
   effects?: Operation[]
   examples?: string[]

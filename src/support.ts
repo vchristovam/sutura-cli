@@ -1,6 +1,6 @@
 import {catalog} from './core/registry.js'
 import {envelope} from './core/execution.js'
-import {outcome} from './core/model.js'
+import {fieldOptions, fieldType, outcome} from './core/model.js'
 
 export * from './core/model.js'
 export * from './core/registry.js'
@@ -22,12 +22,14 @@ export function listCatalog(entries = catalog) {
       checks,
       effects,
       examples,
-      inputs: inputs.map(({name, description, required, choices, format}) => ({
-        name,
-        description,
-        required,
-        choices,
-        format,
+      inputs: inputs.map(field => ({
+        name: field.name,
+        description: field.description,
+        required: field.required,
+        type: fieldType(field),
+        options: fieldOptions(field)?.map(({value, label, description}) => ({value, label, description})),
+        choices: field.choices,
+        format: field.format,
       })),
     }),
   )
