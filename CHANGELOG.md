@@ -2,6 +2,12 @@
 
 User-facing changes are grouped by version. Sutura follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.0
+
+### Minor Changes
+
+- 11196f5: Compare executed and allocated quantities with `sutura allocation-mismatch`. The read-only pipeline reports a shortfall or excess in whole units and suggests what to investigate next.
+
 ## 0.2.0
 
 _2026-12-16 · [Changes since 0.1.0](https://github.com/vchristovam/sutura-cli/compare/1984c717049dd014538e43ba395da80eb992f6e7...8c1a496313fb706ba4060f99fdea5ab9a00f83a0)_
