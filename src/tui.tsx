@@ -159,7 +159,7 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
     {text: entry.purpose},
     {text: ''},
     {text: 'Checks', tone: 'muted'},
-    {text: entry.checks.map(id => id.replaceAll('-', ' ')).join(' → ')},
+    {text: entry.checks.map(id => id.replaceAll('-', ' ')).join(' → ') || 'Input and access validation'},
     {text: 'Possible changes', tone: 'muted'},
     {text: entry.effects.join(' → ') || 'None (read only)'},
     {text: 'Example', tone: 'muted'},
@@ -169,9 +169,11 @@ function Setup({actor, entry, factory, start, home}: SetupProps) {
     {text: 'Scenario  ‹ ' + fixture + ' ›  ' + (index + 1) + '/' + fixtures.length, tone: 'title'},
     {text: ''},
     {text: 'Case inputs', tone: 'muted'},
-    ...entry.inputs.map(({name, required}, i) => ({
+    ...entry.inputs.map((field, i) => ({
       text:
-        (i === focus ? '› ' : '  ') + (name + (required ? ' *' : '')).padEnd(17) + mask(name, input[name]),
+        (i === focus ? '› ' : '  ') +
+        (field.name + (field.required ? ' *' : '')).padEnd(17) +
+        mask(field, input[field.name]),
       selected: i === focus,
     })),
     {text: entry.inputs[focus]?.description ?? '', tone: 'accent'},

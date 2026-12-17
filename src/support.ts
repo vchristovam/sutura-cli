@@ -22,11 +22,12 @@ export function listCatalog(entries = catalog) {
       checks,
       effects,
       examples,
-      inputs: inputs.map(({name, description, required, choices}) => ({
+      inputs: inputs.map(({name, description, required, choices, format}) => ({
         name,
         description,
         required,
         choices,
+        format,
       })),
     }),
   )

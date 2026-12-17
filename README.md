@@ -4,9 +4,7 @@ Sutura is a command-line toolkit for developers supporting **institutional fixed
 
 Each **pipeline** handles one support scenario. It defines the information to collect, the checks to run, how to interpret the findings and which corrections an operator can review. Pipelines can share **operations**, such as a lookup, without sharing the same inputs or decision rules.
 
-For example, a support team could write separate pipelines for a trade missing from the booking system, an allocation that does not match the executed quantity, or a settlement instruction rejected by a custodian. Each would start from a different symptom and collect different evidence.
-
-The included **missing settlement account** example shows how a pipeline combines account and counterparty checks and verifies an approved correction. The scenarios above illustrate possible future pipelines. All data and services are simulated in memory. Sutura has no live integrations and never posts a ticket.
+Two examples show how this works. **Allocation mismatch** compares two quantities and recommends what to investigate. **Missing settlement account** combines account and counterparty checks and verifies an approved correction. Both run on synthetic data. Sutura has no live integrations and never posts a ticket.
 
 ## Run from source
 
@@ -32,7 +30,19 @@ sutura <pipeline> <arguments...> --json
 
 The default command runs a diagnosis and previews any proposed changes. For pipelines that permit corrections, `--apply` opens a confirmation prompt in an interactive terminal. JSON and stdin requests are read-only. Each CLI process starts a fresh case.
 
-### Example pipeline for a missing settlement account
+### Check a trade allocation
+
+Use the executed quantity and the sum of the active allocations for **one trade**, in the same whole units. For example, if a trade executed for 1,000 bonds and two active allocations total 600 and 350, check the shortfall with the first command below.
+
+```sh
+sutura allocation-mismatch 1000 950
+sutura allocation-mismatch 1000 1000 DEMO-23 --json
+sutura allocation-mismatch --fixture over-allocated
+```
+
+The first command reports 50 unallocated units. A shortfall or excess returns `needs_review` (exit 3). Equal quantities return `no_change` (exit 0). Zero allocated units is a known total. An unknown total requires more input. The comparison is read-only and uses the totals you supply. It does not retrieve trade records, verify individual account assignments or move allocations.
+
+### Investigate a missing settlement account
 
 In this example, a developer needs to find out why a settlement account is unavailable for booking. The first argument is the account reference and the second is the intended counterparty's CNPJ. This pipeline also accepts a booking desk and a ticket reference.
 

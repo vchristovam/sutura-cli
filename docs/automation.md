@@ -10,6 +10,19 @@ Use strings for identifiers, including leading zeroes. Demo values are `AC-42`, 
 
 For example, `sutura missing-account AC-42 00DEMO00A00100 --json` and `support settlement missing-account --fixture both-missing --json` both identify the entry as `settlement missing-account`. For sensitive input, prefer stdin because shell arguments can appear in history and process listings. Never use real credentials.
 
+### Allocation quantities
+
+`sutura allocation-mismatch <executedQty> <allocatedQty> [ticketRef]` compares two operator-supplied totals for the same trade. The catalog marks these arguments with `format: "whole-units"`. Pass base-10 digit strings of up to 64 characters. Execution must be positive, and the allocated total can be zero. Both quantities are visible in the terminal and summary. Use synthetic data only.
+
+| Reason             | Meaning                                                                      | Exit |
+| ------------------ | ---------------------------------------------------------------------------- | ---- |
+| `ALLOCATION_MATCH` | Executed and allocated quantities are equal.                                 | 0    |
+| `UNDER_ALLOCATED`  | Some executed units remain unallocated.                                      | 3    |
+| `OVER_ALLOCATED`   | Active allocations exceed the executed quantity.                             | 3    |
+| `INPUT_REQUIRED`   | A required quantity was left blank in the selected fixture or stdin request. | 3    |
+
+The result contains no proposed actions or effects. Supplying `--apply`, negative numbers or fractional units returns `invalid_input` (exit 2).
+
 ## One JSON object on stdout
 
 | Field                | Meaning                                                                                                                                                                                                                                                                 |

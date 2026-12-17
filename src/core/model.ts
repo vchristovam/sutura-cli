@@ -52,6 +52,7 @@ export interface Decision {
 export interface Argument {
   name: string
   description: string
+  format?: 'whole-units'
   required?: boolean
   choices?: string[]
   example?: string
@@ -98,8 +99,12 @@ export function outcome(
   return {status, reason, summary, nextAction}
 }
 
-export function mask(field: Field, value?: string): string {
+export function mask(field: Field | Argument, value?: string): string {
   if (!value) return '(unset)'
+  if (typeof field !== 'string') {
+    if (field.format === 'whole-units' && /^\d+$/.test(value)) return value
+    return mask(field.name, value)
+  }
   if (field === 'bookingContext' && ['DESK-A', 'DESK-B'].includes(value)) return value
   if (field === 'ticketRef' && /^DEMO-[0-9]{1,6}$/.test(value)) return value
   return value.length > 3 && /^[A-Za-z0-9-]+$/.test(value) ? '***' + value.slice(-2) : '***'
@@ -128,6 +133,7 @@ export function validate(entry: EntryInfo, input: unknown): Input {
       !field ||
       typeof value !== 'string' ||
       !/^[A-Za-z0-9-]{0,64}$/.test(value) ||
+      (value && field.format === 'whole-units' && !/^\d+$/.test(value)) ||
       (value && field.choices && !field.choices.includes(value)) ||
       (value && field.validate && !field.validate(value)) ||
       (key === 'bookingContext' && value && !['DESK-A', 'DESK-B'].includes(value))

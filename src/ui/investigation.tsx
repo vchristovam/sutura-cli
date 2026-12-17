@@ -125,9 +125,9 @@ export function Investigation({entry, session, home, setActor}: Props) {
 
   if (picking) {
     lines.push({text: 'Edit inputs and run checks again'})
-    entry.inputs.forEach(({name}, i) =>
+    entry.inputs.forEach((field, i) =>
       lines.push({
-        text: (focus === i ? '› ' : '  ') + name + '  ' + mask(name, session.input[name]),
+        text: (focus === i ? '› ' : '  ') + field.name + '  ' + mask(field, session.input[field.name]),
         selected: focus === i,
       }),
     )
@@ -137,7 +137,9 @@ export function Investigation({entry, session, home, setActor}: Props) {
   if (!result || applying) {
     const tasks = result
       ? ['Recheck facts and access', ...result.data.proposedActions.map(action => action.description)]
-      : entry.checks
+      : entry.checks.length
+        ? entry.checks
+        : ['Input and access validation']
     tasks.forEach((task, i) => lines.push({text: (i ? 'pending' : 'running') + ' · ' + task}))
     return <Screen {...{actor, lines}} hints="Esc Cancel" />
   }

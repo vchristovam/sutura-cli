@@ -37,8 +37,7 @@ export function Editor({actor, field, reason, cancel, save}: Props) {
         {text: reason || 'Replace the current value. Leave blank to clear.', tone: 'title'},
         {text: guidance},
         {
-          text:
-            '› ' + field.name + '  ' + (draft ? mask(field.name, draft) + ' (' + draft.length + ')' : '▏'),
+          text: '› ' + field.name + '  ' + (draft ? mask(field, draft) + ' (' + draft.length + ')' : '▏'),
           selected: true,
         },
       ]}

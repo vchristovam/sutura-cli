@@ -10,6 +10,7 @@ import {
   createCase,
   definePipeline,
   listCatalog,
+  mask,
   outcome,
   validateRegistry,
   type Result,
@@ -38,6 +39,20 @@ await test('invalid field values fail before execution and local fixtures stay p
   assert.equal(createCase(probe, 'local-only').diagnose().reason, 'WEST_REGION')
   assert.equal(createCase(probe, 'local-only', {region: 'EAST'}).diagnose().reason, 'EAST_REGION')
   assert.doesNotMatch(JSON.stringify(listCatalog([probe])), /"input":|"scenario":/)
+})
+
+await test('quantities must be explicitly visible and cannot override protected identifiers', () => {
+  const field = {name: 'quantity', description: 'Whole units', required: true}
+  const quantity = {...field, format: 'whole-units'} as const
+  assert.notEqual(mask(field, '123456'), '123456')
+  assert.equal(mask(quantity, '123456'), '123456')
+  assert.notEqual(mask(quantity, 'LEAK-SECRET'), 'LEAK-SECRET')
+  for (const name of ['accountRef', 'cnpj', 'ticketRef', 'bookingContext']) {
+    const protectedField = {...quantity, name}
+    assert.throws(() =>
+      validateRegistry([{...probe, inputs: [protectedField], fixtures: {'local-only': {}}}]),
+    )
+  }
 })
 
 await test('undeclared proposals cannot reach the approval or write path', () => {

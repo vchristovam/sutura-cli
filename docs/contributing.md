@@ -34,6 +34,10 @@ Choose a synthetic ticket, the correct outcome and the conditions where support 
 | `examples`                       | Complete shell invocations with synthetic values. These appear in help, the setup screen and Markdown.                                                                                                                                                                                                                                                             |
 | `*.test.ts` or `*.test.tsx`      | Tests live beside the definition. The test runner finds them and the production build excludes them.                                                                                                                                                                                                                                                               |
 
+### Compare quantities without a service call
+
+Use `format: 'whole-units'` only for non-sensitive counts that operators should see in full. The shared validator accepts digit strings and the pipeline can impose a narrower range. Other fields keep the default masking behavior. See [allocation mismatch](https://github.com/vchristovam/sutura-cli/blob/main/src/pipelines/allocation-mismatch/index.ts) for a read-only decision that uses exact integer arithmetic and requires no settlement operations.
+
 ### Reuse an operation
 
 For an account procedure, import `registerAccount` from `../../operations/decisions.js`, `settlementInputs` and `scenarios` from `../../operations/index.js`, and `checks` from `../../core/pipeline.js`. These properties reuse the standalone operation's preconditions.

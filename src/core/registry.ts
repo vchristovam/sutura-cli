@@ -38,6 +38,7 @@ export function validateRegistry(entries: Entry[]) {
       if (
         !/^[a-z][a-zA-Z0-9]*$/.test(field.name) ||
         reserved.has(field.name) ||
+        (field.format && ['accountRef', 'cnpj', 'ticketRef', 'bookingContext'].includes(field.name)) ||
         names.has(field.name) ||
         !field.description.trim() ||
         (optional && field.required)
