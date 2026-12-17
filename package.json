@@ -39,7 +39,7 @@
   "dependencies": {
     "@inkjs/ui": "^2.0.0",
     "@oclif/core": "^5.1.18",
-    "ink": "^6.6.0",
+    "ink": "^8.0.0",
     "react": "^19.2.0"
   },
   "devDependencies": {
