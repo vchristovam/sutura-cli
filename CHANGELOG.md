@@ -2,6 +2,12 @@
 
 User-facing changes are grouped by version. Sutura follows [Semantic Versioning](https://semver.org/).
 
+## 0.4.1
+
+### Patch Changes
+
+- 236ff18: Keep keyboard input active when entering or leaving a picker so rapid selections and navigation keys reach the current screen.
+
 ## 0.4.0
 
 ### Minor Changes
