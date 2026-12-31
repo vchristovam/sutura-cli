@@ -49,11 +49,11 @@
     "@types/react": "^19.2.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "ink-testing-library": "^4.0.0",
     "prettier": "3.10.3",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   }
 }
